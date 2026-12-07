@@ -43,7 +43,7 @@ export class AWSStorageProvider implements TypeAgentStorageProvider {
 
     async listRemoteFiles(prefix?: string): Promise<string[]> {
         const results: string[] = [];
-        const continueToken: string | undefined = undefined;
+        let continueToken: string | undefined;
 
         do {
             const command = new ListObjectsV2Command({
@@ -60,6 +60,10 @@ export class AWSStorageProvider implements TypeAgentStorageProvider {
                     }
                 }
             }
+
+            continueToken = response.IsTruncated
+                ? response.NextContinuationToken
+                : undefined;
         } while (continueToken);
 
         return results;
