@@ -91,7 +91,7 @@ jobs:
       fail-fast: false
       matrix:
         os: ${{ inputs.full_macos && fromJSON('["macos-latest"]') || fromJSON('["ubuntu-latest","windows-latest","macos-latest"]') }}
-        version: ["24.22.1", "26.12.1"]
+        version: ["24.22.1", "26.14.0"]
     uses: ./.github/workflows/ci-fanout-target.yml
     with:
       full_macos: ${{ inputs.full_macos }}

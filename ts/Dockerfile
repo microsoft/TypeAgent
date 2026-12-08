@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:24.22.1-bookworm AS runtime-base
+FROM node:26.14.0-bookworm AS runtime-base
 
 # Refresh security updates and install only the dependencies needed at runtime.
 # Azure CLI and development headers are deliberately excluded from this stage.

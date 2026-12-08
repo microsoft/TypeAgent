@@ -79,7 +79,7 @@ function Update-PathFromRegistry {
 
 function Test-SupportedNode([string]$nodeExe) {
     try {
-        & $nodeExe -e "const [major, minor, patch] = process.versions.node.split('.').map(Number); const minimum = {22: [23, 4], 24: [22, 1], 26: [12, 1]}[major]; process.exit(/^\d+\.\d+\.\d+$/.test(process.versions.node) && minimum && (minor > minimum[0] || (minor === minimum[0] && patch >= minimum[1])) ? 0 : 1);" 2>$null
+        & $nodeExe -e "const [major, minor, patch] = process.versions.node.split('.').map(Number); const minimum = {22: [23, 4], 24: [22, 1], 26: [14, 0]}[major]; process.exit(/^\d+\.\d+\.\d+$/.test(process.versions.node) && minimum && (minor > minimum[0] || (minor === minimum[0] && patch >= minimum[1])) ? 0 : 1);" 2>$null
         return ($LASTEXITCODE -eq 0)
     } catch {
         Write-Verbose "Could not validate Node at '$nodeExe': $_"

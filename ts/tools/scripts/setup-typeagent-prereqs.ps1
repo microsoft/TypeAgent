@@ -9,7 +9,7 @@
   Installs/verifies the prerequisites expected by install-typeagent.ps1:
 
     1. winget (required installer backend)
-    2. Node.js 22.23.4+, 24.22.1+, or 26.12.1+ (LTS via winget when needed)
+    2. Node.js 22.23.4+, 24.22.1+, or 26.14.0+ (LTS via winget when needed)
     3. Azure CLI (Microsoft.AzureCLI via winget when missing)
     4. Azure DevOps az extension
     5. Optional: az login
@@ -68,7 +68,7 @@ function Test-IsAdministrator {
 
 function Get-NodeNeedsInstall {
     if (-not (Test-Command node)) { return $true }
-    & node -e "const [major, minor, patch] = process.versions.node.split('.').map(Number); const minimum = {22: [23, 4], 24: [22, 1], 26: [12, 1]}[major]; process.exit(/^\d+\.\d+\.\d+$/.test(process.versions.node) && minimum && (minor > minimum[0] || (minor === minimum[0] && patch >= minimum[1])) ? 0 : 1);"
+    & node -e "const [major, minor, patch] = process.versions.node.split('.').map(Number); const minimum = {22: [23, 4], 24: [22, 1], 26: [14, 0]}[major]; process.exit(/^\d+\.\d+\.\d+$/.test(process.versions.node) && minimum && (minor > minimum[0] || (minor === minimum[0] && patch >= minimum[1])) ? 0 : 1);"
     return ($LASTEXITCODE -ne 0)
 }
 
@@ -189,7 +189,7 @@ function Install-WingetPackage {
 }
 
 function Ensure-Node {
-    Write-Step "Ensuring Node.js 22.23.4+, 24.22.1+, or 26.12.1+"
+    Write-Step "Ensuring Node.js 22.23.4+, 24.22.1+, or 26.14.0+"
 
     if (Get-NodeNeedsInstall) {
         if (Test-Command node) {
@@ -203,7 +203,7 @@ function Ensure-Node {
     }
 
     if (Get-NodeNeedsInstall) {
-        Fail "Node.js 22.23.4+, 24.22.1+, or 26.12.1+ required; found $(& node --version)."
+        Fail "Node.js 22.23.4+, 24.22.1+, or 26.14.0+ required; found $(& node --version)."
     }
 
     if (-not (Test-Command npm)) {
