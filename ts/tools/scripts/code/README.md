@@ -127,7 +127,7 @@ Four code-quality steps run in
 only**, once in the sharded analysis job. They are skipped entirely unless the
 PR touches TypeScript or the sharded workflows/action (a `dorny/paths-filter`
 guard). Test qualification covers Ubuntu, Windows and macOS with Node
-24.22.1 and 26.12.1; Node 22 is not part of the CI matrix.
+24.22.1 and 26.14.0; Node 22 is not part of the CI matrix.
 
 Each step is a **changed-files diff against the PR's base branch**: it first
 `git fetch --no-tags origin <base_ref>`, then passes `--base origin/<base_ref>`

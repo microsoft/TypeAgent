@@ -58,7 +58,7 @@ test("the full macOS collector CLI accepts both complete runtime inventories and
     fs.mkdirSync(reportsDirectory);
     const plan = createRemainderPlan(readWorkspace(workspace), "darwin", true);
     assert.equal(plan.groups.length, 4);
-    for (const node of ["v24.22.1", "v26.12.1"]) {
+    for (const node of ["v24.22.1", "v26.14.0"]) {
         for (const [index, group] of plan.groups.entries()) {
             fs.writeFileSync(
                 path.join(reportsDirectory, `${node}-${index}.lane.json`),
@@ -107,10 +107,10 @@ test("the full macOS collector CLI accepts both complete runtime inventories and
         })),
         [
             { node: "v24.22.1", packages: plan.packages.length },
-            { node: "v26.12.1", packages: plan.packages.length },
+            { node: "v26.14.0", packages: plan.packages.length },
         ],
     );
-    fs.rmSync(path.join(reportsDirectory, "v26.12.1-3.lane.json"));
+    fs.rmSync(path.join(reportsDirectory, "v26.14.0-3.lane.json"));
     const missing = run();
     assert.ifError(missing.error);
     assert.notEqual(missing.status, 0);
@@ -280,7 +280,7 @@ test("full macOS lanes isolate heavy packages and retain every complete package 
             group.files.map((name) => `--filter=${name}`),
         );
     }
-    const rows = ["v24.22.1", "v26.12.1"].flatMap((node) =>
+    const rows = ["v24.22.1", "v26.14.0"].flatMap((node) =>
         plan.groups.map(({ files }, i) => ({
             sha,
             platform: "darwin",
@@ -456,7 +456,7 @@ test("whole-package profiling measures chained process boundaries rather than ov
 
 function reports() {
     return Object.entries(plans).flatMap(([platform, plan]) =>
-        ["v24.22.1", "v26.12.1"].flatMap((node) =>
+        ["v24.22.1", "v26.14.0"].flatMap((node) =>
             plan.groups.map(({ files }, i) => ({
                 sha,
                 platform,

@@ -213,14 +213,14 @@ $nodeExe = Resolve-NodeExe
 
 # --- Supported Node.js (warn only; the MSI does not bundle Node) -------------
 if (-not $nodeExe) {
-    Write-Log "  WARNING: Node.js 22.23.4+, 24.22.1+, or 26.12.1+ was not found. The agent-server requires it. Install it (e.g. 'winget install OpenJS.NodeJS.LTS') and re-run provisioning."
+    Write-Log "  WARNING: Node.js 22.23.4+, 24.22.1+, or 26.14.0+ was not found. The agent-server requires it. Install it (e.g. 'winget install OpenJS.NodeJS.LTS') and re-run provisioning."
 } else {
     Write-Log "  Node $(& $nodeExe --version) ($nodeExe)"
 }
 
 # --- External runtimes -------------------------------------------------------
 if (-not (Test-Command npm)) {
-    Write-Log "  WARNING: npm (ships with Node.js) was not found; cannot install Claude or the managed Copilot runtime. Install Node.js 22.23.4+, 24.22.1+, or 26.12.1+ and retry TypeAgent setup."
+    Write-Log "  WARNING: npm (ships with Node.js) was not found; cannot install Claude or the managed Copilot runtime. Install Node.js 22.23.4+, 24.22.1+, or 26.14.0+ and retry TypeAgent setup."
 } else {
     # Authenticate to the Azure feed non-interactively (public npmjs is blocked
     # by policy; the feed proxies it). The interactive broker tokenHelper in the

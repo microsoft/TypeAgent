@@ -14,5 +14,5 @@ export function fullMacosQualification(
 }
 
 export function fanoutNodes() {
-    return ["v24.22.1", "v26.12.1"];
+    return ["v24.22.1", "v26.14.0"];
 }

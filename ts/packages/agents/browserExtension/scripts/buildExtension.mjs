@@ -251,10 +251,13 @@ const chromeGrammarPath = resolve(
 if (existsSync(crosswordAgrPath)) {
     mkdirSync(dirname(chromeGrammarPath), { recursive: true });
     try {
-        execSync(`npx agc -i "${crosswordAgrPath}" -o "${chromeGrammarPath}"`, {
-            cwd: resolve(__dirname, ".."),
-            stdio: verbose ? "inherit" : "pipe",
-        });
+        execSync(
+            `pnpm exec agc -i "${crosswordAgrPath}" -o "${chromeGrammarPath}"`,
+            {
+                cwd: resolve(__dirname, ".."),
+                stdio: verbose ? "inherit" : "pipe",
+            },
+        );
         if (verbose) console.log(chalk.green("✅ Crossword grammar compiled"));
     } catch (error) {
         console.error(

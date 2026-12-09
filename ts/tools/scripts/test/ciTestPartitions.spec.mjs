@@ -128,7 +128,7 @@ test("persistent partition failures exhaust the existing two-retry budget", () =
 
 function reports() {
     return ["linux", "win32"].flatMap((platform) =>
-        ["v24.22.1", "v26.12.1"].flatMap((node) =>
+        ["v24.22.1", "v26.14.0"].flatMap((node) =>
             Object.keys(partitionPackages).flatMap((target) =>
                 ["1", "2", "3", "4"].map((group) => ({
                     platform,

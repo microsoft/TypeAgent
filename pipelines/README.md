@@ -309,7 +309,7 @@ claim. Broad live integration is independent and is not part of this dispatch.
 
 The reusable `ci-fanout.yml` calls `ci-fanout-target.yml` independently
 for each combination of Ubuntu, Windows and macOS with Node
-24.22.1 and 26.12.1 for ordinary coverage; scheduled/full macOS coverage selects
+24.22.1 and 26.14.0 for ordinary coverage; scheduled/full macOS coverage selects
 only macOS on those runtimes. Node 22 remains supported by package engines and
 installers, but CI qualification intentionally covers Node 24 and 26 only.
 Declared support is not a claim of Node 22 CI qualification. Each ordinary
