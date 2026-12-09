@@ -44,7 +44,7 @@
   "dependencies": {
     "@typeagent/agent-rpc": "workspace:*",
     "@typeagent/memory-service": "workspace:*",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.0",
     "jsdom": "^28.1.0",
     "pdfjs-dist": "5.3.31"
   },
