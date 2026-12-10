@@ -104,6 +104,45 @@ describe("email import", () => {
         expect(email?.body).toContain("https://example.test/report");
     });
 
+    test("unfolds a folded Date header and preserves the parsed timestamp", async () => {
+        const mime = [
+            "From: ada@example.test",
+            "Date: Tue, 13 Oct 2026",
+            " 18:00:00 -0700",
+            "Content-Type: text/plain; charset=utf-8",
+            "",
+            "Report text.",
+        ].join("\r\n");
+
+        const email = await importEmailFromMimeText(mime);
+
+        expect(email?.sentOn).toBe("2026-10-14T01:00:00.000Z");
+        expect(email?.sentOnRaw).toBe("Tue, 13 Oct 2026 18:00:00 -0700");
+        const message = importEmailMessage(email!);
+        expect(message.metadata.temporalContext?.messageTime).toMatchObject({
+            raw: "Tue, 13 Oct 2026 18:00:00 -0700",
+            instantUtc: "2026-10-14T01:00:00.000Z",
+            offsetMinutes: -420,
+        });
+    });
+
+    test("imports mail with an unparseable Date header instead of throwing", async () => {
+        const mime = [
+            "From: ada@example.test",
+            "Date: not-a-date",
+            "Content-Type: text/plain; charset=utf-8",
+            "",
+            "Report text.",
+        ].join("\r\n");
+
+        const email = await importEmailFromMimeText(mime);
+
+        expect(email?.body.trim()).toBe("Report text.");
+        expect(email?.sentOn).toBeUndefined();
+        expect(email?.sentOnRaw).toBeUndefined();
+        expect(() => importEmailMessage(email!)).not.toThrow();
+    });
+
     test.each([
         {
             name: "mail without a sender",
