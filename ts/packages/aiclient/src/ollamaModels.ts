@@ -253,7 +253,7 @@ export function createOllamaChatModel(
             ...defaultParams,
             messages: messages,
             stream: true,
-            ...completionSettings,
+            options: completionSettings,
         };
         const result = await callApi(
             {},
