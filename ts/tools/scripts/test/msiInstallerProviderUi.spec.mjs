@@ -269,13 +269,19 @@ test(
                 "utf8",
             );
 
-            const runServePath = path.resolve(
+            const runServePath = path.join(tempDir, "run-serve.ps1");
+            const resolverPath = path.resolve(
                 scriptsDir,
                 "..",
                 "..",
                 "installers",
                 "wix",
-                "run-serve.ps1",
+                "resolve-node.ps1",
+            );
+            writeFileSync(runServePath, runServe);
+            writeFileSync(
+                path.join(tempDir, "resolve-node.ps1"),
+                `${readFileSync(resolverPath, "utf8")}\nfunction Resolve-NodeExe { '${process.execPath.replaceAll("'", "''")}' }\n`,
             );
             const result = spawnSync(
                 "powershell.exe",
