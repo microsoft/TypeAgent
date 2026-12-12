@@ -38,6 +38,16 @@ pipelines/
 
 ## Prerequisites
 
+Run this per-user installer without elevation. Its runtime helpers honor the
+installing user's Node version manager and Copilot CLI settings, not those of
+an administrator or service account. Before running even the version check,
+the installer requires a Windows `node.exe` with a valid OpenJS Foundation
+signature. `PATH` can select among the official install directory and known
+fnm, nvm-windows, or Volta installations; a `PATH` entry alone cannot add a
+runtime. For prerequisite installation it uses npm bundled with that Node
+runtime, not a separately resolved `npm` command. If no supported signed Node
+is available, install an official Windows Node.js release and run **Repair**.
+
 ### Shell installer and updater trust
 
 The optional Windows shell now requires a valid Authenticode signature from

@@ -17,9 +17,9 @@
   Resolve-NodeExe fixes this by (1) refreshing $env:PATH and a few manager env
   vars from the registry (Machine + User) and (2) probing the well-known
   install locations of Node itself and the common version managers. On success
-  it prepends node's directory to $env:PATH (so npm/npx and child `node`
-  invocations resolve too) and returns the full path to node.exe. Returns $null
-  when no supported Node can be found, letting callers warn-and-continue.
+  it prepends the verified node.exe's directory to $env:PATH and returns its
+  full path. Only an OpenJS-signed Node runtime is eligible. User tool paths
+  must not be used by an elevated process or service account.
 #>
 
 function Resolve-TypeAgentUserDataDir(
@@ -77,38 +77,51 @@ function Update-PathFromRegistry {
     }
 }
 
+function Test-PrivilegedInstallerIdentity {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    try {
+        $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+        return ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) -or
+            $identity.IsSystem -or
+            $identity.User.IsWellKnown([Security.Principal.WellKnownSidType]::LocalServiceSid) -or
+            $identity.User.IsWellKnown([Security.Principal.WellKnownSidType]::NetworkServiceSid))
+    } finally {
+        $identity.Dispose()
+    }
+}
+
 function Test-SupportedNode([string]$nodeExe) {
     try {
+        $signature = Get-AuthenticodeSignature -LiteralPath $nodeExe -ErrorAction Stop
+        if ($signature.Status -ne 'Valid' -or
+            -not $signature.SignerCertificate -or
+            $signature.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false) -ne 'OpenJS Foundation' -or
+            [Diagnostics.FileVersionInfo]::GetVersionInfo($nodeExe).OriginalFilename -ne 'node.exe') {
+            Write-Warning "Skipping '$nodeExe': expected node.exe signed by OpenJS Foundation."
+            return $false
+        }
         & $nodeExe -e "const [major, minor, patch] = process.versions.node.split('.').map(Number); const minimum = {22: [23, 4], 24: [22, 1], 26: [14, 0]}[major]; process.exit(/^\d+\.\d+\.\d+$/.test(process.versions.node) && minimum && (minor > minimum[0] || (minor === minimum[0] && patch >= minimum[1])) ? 0 : 1);" 2>$null
         return ($LASTEXITCODE -eq 0)
     } catch {
-        Write-Verbose "Could not validate Node at '$nodeExe': $_"
+        Write-Warning "Could not validate Node at '$nodeExe': $_"
         return $false
     }
 }
 
 function Resolve-NodeExe {
+    if (Test-PrivilegedInstallerIdentity) {
+        throw "Run TypeAgent per-user setup without elevation. An elevated or service process must not launch tools from the user's PATH."
+    }
     Update-PathFromRegistry
 
     $found = @()
 
-    # 1) PATH (now refreshed) — cheapest, and honors an explicit install.
-    $cmd = Get-Command node.exe -ErrorAction SilentlyContinue
-    if (-not $cmd) { $cmd = Get-Command node -ErrorAction SilentlyContinue }
-    if ($cmd -and $cmd.Source -and (Test-Path $cmd.Source)) { $found += $cmd.Source }
-    $pathEntries = $env:PATH -split ';' |
-        ForEach-Object { $_.Trim().Trim('"') } |
-        Where-Object { $_ }
-    foreach ($pathEntry in $pathEntries) {
-        $found += (Join-Path $pathEntry "node.exe")
-    }
-
-    # 2) Official installer / winget: Program Files\nodejs.
-    foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramW6432)) {
+    # Official installer / winget: Program Files\nodejs.
+    foreach ($base in @([Environment]::GetFolderPath('ProgramFiles'), [Environment]::GetFolderPath('ProgramFilesX86'))) {
         if ($base) { $found += (Join-Path $base "nodejs\node.exe") }
     }
 
-    # 3) fnm — default alias first, then the highest installed version.
+    # fnm: default alias first, then the highest installed version.
     $fnmRoots = @($env:FNM_DIR, (Join-Path $env:APPDATA "fnm"), (Join-Path $env:LOCALAPPDATA "fnm")) |
         Where-Object { $_ } | Select-Object -Unique
     foreach ($root in $fnmRoots) {
@@ -122,7 +135,7 @@ function Resolve-NodeExe {
         }
     }
 
-    # 4) nvm-windows — symlink target or highest version under NVM_HOME.
+    # nvm-windows: symlink target or highest version under NVM_HOME.
     if ($env:NVM_SYMLINK) { $found += (Join-Path $env:NVM_SYMLINK "node.exe") }
     if ($env:NVM_HOME -and (Test-Path $env:NVM_HOME)) {
         Get-ChildItem $env:NVM_HOME -Directory -Filter "v*" -ErrorAction SilentlyContinue |
@@ -130,7 +143,7 @@ function Resolve-NodeExe {
             ForEach-Object { $found += (Join-Path $_.FullName "node.exe") }
     }
 
-    # 5) Volta.
+    # Volta.
     $voltaHome = if ($env:VOLTA_HOME) { $env:VOLTA_HOME } else { Join-Path $env:LOCALAPPDATA "Volta" }
     $voltaImg = Join-Path $voltaHome "tools\image\node"
     if (Test-Path $voltaImg) {
@@ -139,8 +152,14 @@ function Resolve-NodeExe {
             ForEach-Object { $found += (Join-Path $_.FullName "node.exe") }
     }
 
-    foreach ($candidate in ($found | Where-Object { $_ } | Select-Object -Unique)) {
-        if ((Test-Path $candidate) -and (Test-SupportedNode $candidate)) {
+    # PATH may prefer one of the known installations, not introduce another.
+    $preferred = foreach ($entry in $env:PATH -split ';') {
+        $candidate = $entry.Trim().Trim('"').TrimEnd('\') + '\node.exe'
+        if ($found -contains $candidate) { $candidate }
+    }
+    foreach ($candidate in (@($preferred) + $found | Where-Object { $_ } | Select-Object -Unique)) {
+        if ($candidate -match '^[A-Za-z]:[\\/]' -and
+            (Test-Path -LiteralPath $candidate -PathType Leaf) -and (Test-SupportedNode $candidate)) {
             $dir = Split-Path -Parent $candidate
             $env:PATH = "$dir;$env:PATH"
             return $candidate

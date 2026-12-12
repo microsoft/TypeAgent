@@ -113,7 +113,7 @@ function New-TransientNpmrc([string]$registry, [string]$token) {
 # npm global installs of the CLIs. Non-fatal: warn and continue on any failure.
 # Pulls through the Azure feed with the transient auth config so no persistent
 # credential/broker interaction is required in the installer service context.
-function Install-Cli([string]$command, [string]$package, [string]$friendly, [string]$registry, [string]$userconfig) {
+function Install-Cli([string]$command, [string]$package, [string]$friendly, [string]$registry, [string]$userconfig, [string]$nodeExe, [string]$npmCli) {
     if (Test-Command $command) {
         Write-Log "  $friendly already on PATH: $((Get-Command $command).Source)"
         return
@@ -125,7 +125,7 @@ function Install-Cli([string]$command, [string]$package, [string]$friendly, [str
     }
     $npmArgs = @("install", "-g", $package, "--registry", $registry, "--userconfig", $userconfig)
     try {
-        & npm @npmArgs 2>&1 | ForEach-Object { Write-Log "    $_" }
+        & $nodeExe $npmCli @npmArgs 2>&1 | ForEach-Object { Write-Log "    $_" }
         if ($LASTEXITCODE -ne 0) {
             Write-Log "  WARNING: '$package' install exited with code $LASTEXITCODE. Re-run TypeAgent setup after authenticating to the package feed."
             return
@@ -207,20 +207,20 @@ if ($RuntimeRoot) {
     Write-Log "  TypeAgent Copilot runtime root: $RuntimeRoot"
 }
 
-# Resolve node from an MSI service context (refreshes PATH + probes managers),
-# so a bare `node`/`npm` on the interactive PATH is found here too.
+# Resolve the installing user's supported, signed Node before invoking any CLI.
 $nodeExe = Resolve-NodeExe
 
-# --- Supported Node.js (warn only; the MSI does not bundle Node) -------------
+# The MSI treats prerequisite failure as non-fatal and can retry on Repair.
 if (-not $nodeExe) {
-    Write-Log "  WARNING: Node.js 22.23.4+, 24.22.1+, or 26.14.0+ was not found. The agent-server requires it. Install it (e.g. 'winget install OpenJS.NodeJS.LTS') and re-run provisioning."
-} else {
-    Write-Log "  Node $(& $nodeExe --version) ($nodeExe)"
+    Write-Log "  WARNING: A supported, OpenJS-signed Node.js was not found. Install an official Node.js release and run Repair. Skipping CLI setup."
+    exit 1
 }
+Write-Log "  Node $(& $nodeExe --version) ($nodeExe)"
 
 # --- External runtimes -------------------------------------------------------
-if (-not (Test-Command npm)) {
-    Write-Log "  WARNING: npm (ships with Node.js) was not found; cannot install Claude or the managed Copilot runtime. Install Node.js 22.23.4+, 24.22.1+, or 26.14.0+ and retry TypeAgent setup."
+$npmCli = Join-Path (Split-Path -Parent $nodeExe) "node_modules\npm\bin\npm-cli.js"
+if (-not (Test-Path -LiteralPath $npmCli -PathType Leaf)) {
+    Write-Log "  WARNING: The selected Node.js installation does not include npm; skipping Claude CLI installation."
 } else {
     # Authenticate to the Azure feed non-interactively (public npmjs is blocked
     # by policy; the feed proxies it). The interactive broker tokenHelper in the
@@ -243,7 +243,7 @@ if (-not (Test-Command npm)) {
     }
 
     try {
-        Install-Cli "claude" "@anthropic-ai/claude-code" "Claude Code CLI" $registry $userconfig
+        Install-Cli "claude" "@anthropic-ai/claude-code" "Claude Code CLI" $registry $userconfig $nodeExe $npmCli
     } finally {
         if ($userconfig) {
             try { Remove-Item (Split-Path -Parent $userconfig) -Recurse -Force -ErrorAction SilentlyContinue } catch { }
@@ -252,7 +252,7 @@ if (-not (Test-Command npm)) {
 }
 
 $copilotPath = $null
-if ($Provider -eq "COPILOT" -and $nodeExe) {
+if ($Provider -eq "COPILOT") {
     $copilotPath = Invoke-CopilotRuntimeSetup $nodeExe
 }
 Invoke-PluginRegistration $copilotPath
@@ -262,5 +262,4 @@ if ($Provider -eq "COPILOT") {
 }
 
 Write-Log "Prerequisite provisioning complete."
-# Always succeed: prerequisite issues are surfaced as warnings, not install failures.
 exit 0
