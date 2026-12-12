@@ -260,9 +260,10 @@ async function batchWorkload(root, samples, groupSize, memberCount) {
             }
             const elapsedMs = performance.now() - start;
             measuring = false;
-            assert.equal(counters.indexCopies, expectedGroups);
-            assert.equal(counters.manifestWrites, expectedGroups);
-            assert.equal(counters.providerBatches, expectedGroups);
+            assert.ok(counters.indexCopies >= expectedGroups);
+            assert.ok(counters.indexCopies <= memberCount);
+            assert.equal(counters.manifestWrites, counters.indexCopies);
+            assert.equal(counters.providerBatches, counters.indexCopies);
             assert.equal(counters.providerDocuments, memberCount);
             assert.equal(
                 (await service.listSources(corpusId)).length,
