@@ -15,7 +15,7 @@ The main entry point to explore TypeAgent is the [TypeAgent Shell](./packages/sh
 To build:
 
 - Install the latest [Node.js LTS](https://nodejs.org/en/download) release (the default).
-  Supported release lines are **22.23.4+**, **24.22.1+**, and **26.12.1+**,
+  Supported release lines are **22.23.4+**, **24.22.1+**, and **26.14.0+**,
   with later patches/minors within each major accepted. Node 20 and
   odd-numbered release lines are not supported.
   - NOTE: HPC Tools conflict with node so be sure that the node.exe you are running is the correct one!
@@ -59,7 +59,7 @@ and SDK declaration and ESM import compatibility.
 
 ### Docker image
 
-The production [Dockerfile](./Dockerfile) uses Node 24.22.1 on Debian Bookworm,
+The production [Dockerfile](./Dockerfile) uses Node 26.14.0 on Debian Bookworm,
 Corepack 0.36.0, and Azure CLI 2.91.0. The pnpm version comes from
 `packageManager` in [package.json](./package.json). Chrome is installed from
 Google's stable channel. The image currently targets `linux/amd64`.

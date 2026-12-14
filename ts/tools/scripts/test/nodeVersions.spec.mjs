@@ -15,7 +15,7 @@ const yaml = require("js-yaml");
 const tsRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const repo = path.dirname(tsRoot);
 const pinnedBuildVersion = "24.22.1";
-const supportedVersions = ["22.23.4", pinnedBuildVersion, "26.12.1"];
+const supportedVersions = ["22.23.4", pinnedBuildVersion, "26.14.0"];
 const ciVersions = supportedVersions.slice(1);
 const typesVersion = "22.20.5";
 const read = (file) => fs.readFileSync(path.join(repo, file), "utf8");
@@ -34,9 +34,14 @@ const cases = [
     ["24.23.0", true],
     ["25.9.0", false],
     ["26.12.0", false],
-    ["26.12.1", true],
-    ["26.13.0", true],
+    ["26.12.1", false],
+    ["26.13.0", false],
+    ["26.13.1", false],
     ["26.13.0-rc.1", false],
+    ["26.14.0-rc.1", false],
+    ["26.14.0", true],
+    ["26.14.1", true],
+    ["26.15.0", true],
     ["27.0.0", false],
     ["28.0.0", false],
 ];
@@ -255,7 +260,7 @@ test("setup guides select LTS and install pnpm without bundled Corepack", () => 
     assert.ok(windowsNvm.includes("nvm use lts"));
 });
 
-test("pipeline and release container versions remain pinned to patched Node 24", () => {
+test("pipelines and validation policy containers remain pinned to patched Node 24", () => {
     for (const file of [
         "pipelines/azure-build-publish-all.yml",
         "pipelines/azure-smoke-tests.yml",
@@ -268,11 +273,6 @@ test("pipeline and release container versions remain pinned to patched Node 24",
             file,
         );
     }
-    assert.ok(
-        read("ts/Dockerfile").includes(
-            `FROM node:${pinnedBuildVersion}-bookworm AS runtime-base`,
-        ),
-    );
     for (const file of [
         "ts/packages/security/mcpValidation/example-policy.json",
         "ts/packages/security/mcpValidation/policies/ci.json",
@@ -284,4 +284,12 @@ test("pipeline and release container versions remain pinned to patched Node 24",
             file,
         );
     }
+});
+
+test("the production container pins Node 26.14.0 independently of Node 24 CI", () => {
+    assert.ok(
+        read("ts/Dockerfile").includes(
+            "FROM node:26.14.0-bookworm AS runtime-base",
+        ),
+    );
 });

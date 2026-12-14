@@ -282,7 +282,7 @@ test("generative replay binds exact instructions, payload, schema and model wire
     }
 });
 
-test("capture has zero provider initializations, budgets span every call kind and deadlines reject late results", async () => {
+test("capture has zero provider initializations, budgets span every call kind and deadlines reject late results", async (t) => {
     const root = await scratch();
     try {
         const capture = await createReplayTape(
@@ -300,25 +300,30 @@ test("capture has zero provider initializations, budgets span every call kind an
         );
         assert.equal(capture.providerCalls, 0);
         await capture.close();
+        t.mock.timers.enable({ apis: ["setTimeout"] });
         const timed = await createReplayTape(
             options(root, "record", { timeoutMs: 20 }),
         );
-        await assert.rejects(
-            timed.invoke(
-                "generative",
-                { schema: {} },
-                () =>
-                    new Promise((resolve) =>
-                        setTimeout(() => resolve({ late: true }), 50),
-                    ),
-            ),
+        const providerStarted = Promise.withResolvers();
+        const providerResult = Promise.withResolvers();
+        const rejected = assert.rejects(
+            timed.invoke("generative", { schema: {} }, () => {
+                providerStarted.resolve();
+                return providerResult.promise;
+            }),
             /deadline/,
         );
+        await providerStarted.promise;
+        t.mock.timers.tick(20);
+        await rejected;
+        providerResult.resolve({ late: true });
+        await providerResult.promise;
         await timed.close();
-        await new Promise((resolve) => setTimeout(resolve, 55));
         const saved = JSON.parse(
             await readFile(path.join(root, "record.json"), "utf8"),
         );
+        assert.equal(saved.providerCalls, 1);
+        assert.equal(saved.calls.length, 1);
         assert.equal(saved.calls[0].status, "failed");
         assert.equal(saved.calls[0].result, undefined);
         const controller = new AbortController();
