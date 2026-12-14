@@ -43,26 +43,25 @@ definition (or in a linked variable group):
 
 ## Smoke tests on pull requests from forks
 
-`azure-smoke-tests.yml` needs protected resources (an internal npm feed, the
-`MSOCTO-ADO-Service-Connection`, and Key Vault) that Azure Pipelines withholds
-from fork builds by default, so a fork PR fails at its first authenticated step
-unless secrets are made available to forks. Because this pipeline is sourced
-from a GitHub repo, there is no `pull_request_target` / `check-user-permission`
-equivalent; the write-access gate is configured in the pipeline UI instead.
+Keep **TypeAgent Smoke Tests** required for PRs and merge-queue candidates.
+For changes that require smoke coverage, the CLI and shell tests must pass
+on the candidate being merged. A run on an older revision or a post-merge
+`main` run does not validate that candidate.
 
-Configure it under **Edit pipeline → ⋮ → Triggers → Pull request validation**
-(these settings are UI-only and cannot be set in YAML):
+Under **Edit pipeline → ⋮ → Triggers → Pull request validation**:
 
-| Setting                                                                           | Value                                        | Why                                                                                                                                                                        |
-| --------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Forks → Build pull requests from forks of this repository                         | On                                           | Let fork PRs trigger the pipeline.                                                                                                                                         |
-| Forks → Make secrets available to builds of forks                                 | On                                           | Fork builds otherwise can't reach the npm feed, service connection, or Key Vault.                                                                                          |
-| Comment triggers → Require a team member's comment before building a pull request | Only for pull requests from non-team members | Nothing runs on a non-write-access contributor's fork PR until a team member (write or admin on the GitHub repo) comments `/azp run`. New commits require a fresh comment. |
+- **Build pull requests from forks of this repository:** On.
+- **Make secrets available to builds of forks:** Off.
+- **Require a team member's comment before building a pull request:** Only for
+  pull requests from non-team members. `/azp run` approves starting the run;
+  it does not grant the fork access to protected resources.
 
-The comment gate is the protection: it ensures the secrets-bearing run only
-happens after someone with write access reviews and vouches for the fork code.
-For defense in depth, optionally add an **Approvals & checks** gate on
-`MSOCTO-ADO-Service-Connection`.
+Restrict the private feed and Azure service connection in Azure DevOps, not
+in PR-editable YAML. The [smoke job](./azure-smoke-tests.yml) authenticates
+to the feed and reads Key Vault configuration. If an isolated pre-merge run
+cannot execute the required tests without giving fork code those credentials,
+leave the PR blocked. Do not enable fork secrets or skip the tests to get a
+green check.
 
 ## Smoke browser setup
 

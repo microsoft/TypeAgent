@@ -191,7 +191,9 @@ are exclusive new files. Batch `--members` accepts 1-512 and splits imports into
 requests of at most 50 members; `--group-size` uses the existing product commit
 policy and accepts 1-100. The fake-index workload asserts actual provider batches,
 copies, manifest publications and final source content, and observes first-member
-readiness with 5 ms polling. Neither switch changes a product default.
+readiness with 5 ms polling. Groups can contain fewer members when the admission
+wait expires, so actual commit counts can exceed the minimum. Neither switch
+changes a product default.
 
 First-member responsiveness must be evaluated separately from total batch time.
 The initial eight-member screen reduced copies/publications from four to one,
