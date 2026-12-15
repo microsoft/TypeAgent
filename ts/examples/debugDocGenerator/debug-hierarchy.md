@@ -121,7 +121,6 @@ Complete list of all debug namespaces found in the codebase:
 - `typeagent:indexingService`
 - `typeagent:interpret`
 - `typeagent:knowledgeProcessor:image`
-- `typeagent:logger:mongodb`
 - `typeagent:markdown:agent`
 - `typeagent:markdown:collaboration`
 - `typeagent:markdown:service`
@@ -381,9 +380,6 @@ Complete list of all debug namespaces found in the codebase:
   - **knowledgeProcessor**
     - **image**
       - `debug` in [../../packages/knowledgeProcessor/src/images/image.ts:41](../../packages/knowledgeProcessor/src/images/image.ts#L41)
-  - **logger**
-    - **mongodb**
-      - `debug` in [../../packages/telemetry/src/logger/mongoLoggerSink.ts:8](../../packages/telemetry/src/logger/mongoLoggerSink.ts#L8)
   - **markdown**
     - **agent**
       - `debug` in [../../packages/agents/markdown/src/agent/markdownActionHandler.ts:23](../../packages/agents/markdown/src/agent/markdownActionHandler.ts#L23)
@@ -797,8 +793,6 @@ Debug calls organized by source file:
 - **[../../packages/shell/src/renderer/src/tts/ttsLocal.ts](../../packages/shell/src/renderer/src/tts/ttsLocal.ts)**
   - `typeagent:shell:tts` at [Line 9](../../packages/shell/src/renderer/src/tts/ttsLocal.ts#L9)
   - `typeagent:shell:tts:error` at [Line 10](../../packages/shell/src/renderer/src/tts/ttsLocal.ts#L10)
-- **[../../packages/telemetry/src/logger/mongoLoggerSink.ts](../../packages/telemetry/src/logger/mongoLoggerSink.ts)**
-  - `typeagent:logger:mongodb` at [Line 8](../../packages/telemetry/src/logger/mongoLoggerSink.ts#L8)
 - **[../../packages/telemetry/src/profiler/profileLogger.ts](../../packages/telemetry/src/profiler/profileLogger.ts)**
   - `typeagent:profiler` at [Line 8](../../packages/telemetry/src/profiler/profileLogger.ts#L8)
 - **[../../packages/telemetry/src/profiler/profileReader.ts](../../packages/telemetry/src/profiler/profileReader.ts)**

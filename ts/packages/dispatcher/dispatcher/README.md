@@ -247,7 +247,6 @@ By default agents runs out of proc in their own process. This is to ensure that 
 | ----------------------------- | ------------------------------------------------------------------------------ |
 | `@config bot on\|off`         | Toggle the LLM translation (Turn off to rely on constructions only if enabled) |
 | `@config explanation on\|off` | Toggle LLM explanation (Turn off to stop updating construction store)          |
-| `@config log db on\|off`      | Toggle sending logging information to a remote database (default: on)          |
 
 ### Diagnostics
 
@@ -364,7 +363,7 @@ When `telemetry.emit` is true, every detected collision lands in **three places*
 
 1. **In-memory ring buffer** on `CommandHandlerContext.collisionEvents` (cap 50). Surfaced via `@collision events`.
 2. **Per-session JSONL** at `<sessionDir>/collision-events.jsonl` — one line per event, survives shell exit. Always written when emit is on; no DB credentials needed.
-3. **Dispatcher logger**: with MongoDB configured (`storage.database.mongoDbConnectionString` or `MONGODB_CONNECTION_STRING`) and database logging enabled, events reach `telemetrydb.dispatcherlogs`. `@config log db on|off` controls this sink independently of local capture.
+3. **Dispatcher logger**: forwards events to configured debug and structured OpenTelemetry sinks.
 
 Each event carries `kind` (detection point), `strategy`, `candidates[]` (with per-candidate `matchedCount` / `nonOptionalCount` / `wildcardCharCount` / `priorityRank`), `chosen`, `firstMatchCandidate` (what `first-match` would have picked), `classifier` (for grammarMatch), `requestId`, `experimentId` (set via `@config collision telemetry experimentId`), `sessionId`, `elapsedMs`, `note`.
 
@@ -388,7 +387,6 @@ Runtime opt-in via `@config collision …` and ring-buffer inspection via `@coll
 | `@config collision telemetry debugLog [on\|off]`                   | Toggle the `typeagent:dispatcher:collision` debug log.                                                                                                                                                             |
 | `@config collision telemetry experimentId [<id>]`                  | Stamp every emitted event with this tag so it can be filtered by experiment.                                                                                                                                       |
 | `@collision events [-n <N>] [-k <kind>]`                           | Show recent events from the in-memory ring buffer with kind / strategy badges and a ⚡ marker on rows where the chosen candidate diverged from `first-match`.                                                      |
-| `@config log db [on\|off]`                                         | Toggle dispatcher MongoDB upload without changing local capture.                                                                                                                                                   |
 
 Calibration knobs (`classifier` / `topN` / `scoreDeltaThreshold` / `scorer` / `similarityThreshold`) are intentionally not exposed via `@config collision` — they're long-tail tuning, not opt-in toggles, and the same `data.json` accepts hand edits when needed.
 
@@ -409,7 +407,6 @@ A typical Phase 1 observability experiment looks like:
 ```
 @package install vampire                           # one-time install from catalog source
 @config agent vampire                              # enable the test agent
-@config log db on                                  # remote upload if MongoDB is configured
 @config collision telemetry emit on                # capture events
 @config collision telemetry experimentId E1.2-2026-05-12
 @config collision grammarMatch detect on           # opt in to detection

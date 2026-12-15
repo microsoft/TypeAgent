@@ -410,13 +410,6 @@ export function configToTree(config: Config): ConfigTree {
             secretAccessKey: config.storage.aws.secretAccessKey,
         };
     }
-    if (config.storage.database) {
-        const db: ConfigTree = {};
-        if (config.storage.database.mongoDbConnectionString !== undefined)
-            db.mongoDbConnectionString =
-                config.storage.database.mongoDbConnectionString;
-        storage.database = db;
-    }
     if (config.storage.elastic) {
         storage.elastic = {
             apiKey: config.storage.elastic.apiKey,

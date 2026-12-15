@@ -1,9 +1,8 @@
 # Soft Rollout: TypeAgent Collision Detection
 
 > The Cosmos DB setup and queries below describe the original rollout plan.
-> TypeAgent no longer uploads events to Cosmos DB. Use per-session
-> `collision-events.jsonl` for new runs, or configure MongoDB as described
-> in the [dispatcher README](../../../packages/dispatcher/dispatcher/README.md#telemetry--evaluation-surface).
+> TypeAgent no longer uploads events to Cosmos DB or MongoDB. Use per-session
+> `collision-events.jsonl` for new runs.
 
 > Companion docs: [`collision-analysis.md`](./collision-analysis.md) is
 > the user guide to the data + analysis tooling (`@collision corpus *`,
@@ -635,7 +634,6 @@ Notes:   <surprises, follow-ups, links to events of interest>
 - Local telemetry: [`collisionTelemetry.ts`](https://github.com/microsoft/TypeAgent/blob/main/ts/packages/dispatcher/dispatcher/src/context/collisionTelemetry.ts)
 - Remote telemetry pipeline:
   [`telemetry/src/logger/cosmosDBLoggerSink.ts`](https://github.com/microsoft/TypeAgent/blob/main/ts/packages/telemetry/src/logger/cosmosDBLoggerSink.ts),
-  [`telemetry/src/logger/databaseLoggerSink.ts`](https://github.com/microsoft/TypeAgent/blob/main/ts/packages/telemetry/src/logger/databaseLoggerSink.ts),
   [`telemetry/src/logger/logger.ts`](https://github.com/microsoft/TypeAgent/blob/main/ts/packages/telemetry/src/logger/logger.ts);
   wired in
   [`commandHandlerContext.ts`](https://github.com/microsoft/TypeAgent/blob/main/ts/packages/dispatcher/dispatcher/src/context/commandHandlerContext.ts)

@@ -200,14 +200,9 @@ export interface ElasticConfig {
     readonly uri: string;
 }
 
-export interface DatabaseConfig {
-    readonly mongoDbConnectionString?: string | undefined;
-}
-
 export interface StorageConfig {
     readonly azure?: AzureStorageConfig | undefined;
     readonly aws?: AwsStorageConfig | undefined;
-    readonly database?: DatabaseConfig | undefined;
     readonly elastic?: ElasticConfig | undefined;
 }
 

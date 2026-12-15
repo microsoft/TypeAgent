@@ -1295,14 +1295,6 @@ Usage: `@config dev on [-c|--confirm]`
 
 Usage: `@config dev off`
 
-## @config log db on - Turn on logging
-
-Usage: `@config log db on`
-
-## @config log db off - Turn off logging
-
-Usage: `@config log db off`
-
 ## @config collision show - Show the current collision detection config
 
 Usage: `@config collision show`

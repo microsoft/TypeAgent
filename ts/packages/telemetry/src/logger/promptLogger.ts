@@ -1,61 +1,17 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
-import {
-    LoggerSink,
-    MultiSinkLogger,
-    createDatabaseLoggerSink,
-    createDebugLoggerSink,
-} from "@typeagent/telemetry";
+import { MultiSinkLogger } from "./logger.js";
+import { createDebugLoggerSink } from "./debugLoggerSink.js";
 
-import registerDebug from "debug";
-
-const debugPromptLogger = registerDebug("typeagent:telemetry:promptLogger");
-
-export interface PromptLoggerOptions {
-    dbName?: string;
-    collectionName?: string;
-}
-
-/**
- * Logger for LLM prompts.
- */
 export class PromptLogger {
-    private sinkLogger: MultiSinkLogger | undefined;
+    private readonly logger = new MultiSinkLogger([createDebugLoggerSink()]);
 
-    constructor(options?: PromptLoggerOptions) {
-        this.sinkLogger = this.createSinkLogger(options);
-    }
-
-    logModelRequest = (requestContent: any) => {
-        this.sinkLogger?.logEvent("modelRequest", { requestContent });
+    logModelRequest = (requestContent: unknown) => {
+        this.logger.logEvent("modelRequest", { requestContent });
     };
-
-    private createSinkLogger(
-        options?: PromptLoggerOptions,
-    ): MultiSinkLogger | undefined {
-        const debugLoggerSink = createDebugLoggerSink();
-        let dbLoggerSink: LoggerSink | undefined;
-
-        try {
-            dbLoggerSink = createDatabaseLoggerSink({
-                dbName: options?.dbName ?? "telemetrydb",
-                collectionName: options?.collectionName ?? "promptLogs",
-            });
-        } catch (e) {
-            debugPromptLogger(`DB logging disabled. ${e}`);
-        }
-
-        return new MultiSinkLogger(
-            dbLoggerSink === undefined
-                ? [debugLoggerSink]
-                : [debugLoggerSink, dbLoggerSink],
-        );
-    }
 }
 
-export function createPromptLogger(
-    options?: PromptLoggerOptions,
-): PromptLogger {
-    return new PromptLogger(options);
+export function createPromptLogger(): PromptLogger {
+    return new PromptLogger();
 }

@@ -409,18 +409,6 @@ Usage: `@config dev on`
 
 Usage: `@config dev off`
 
-## @config log db on - Turn on logging
-
-Usage: `@config log db on`
-
-Enables database logging for dispatcher telemetry, including commands, translations, and collision events emitted by `@config collision`. Requires `storage.database.mongoDbConnectionString` or `MONGODB_CONNECTION_STRING` and writes to the `telemetrydb.dispatcherlogs` MongoDB collection.
-
-## @config log db off - Turn off logging
-
-Usage: `@config log db off`
-
-Disables dispatcher database logging. It does not disable local logs, OpenTelemetry, or the separate MongoDB prompt logger.
-
 ## @config collision - Show / configure action collision detection
 
 Usage: `@config collision`
@@ -454,7 +442,7 @@ Comma-separated agent names used by the `priority` resolution strategy (and as a
 
 Usage: `@config collision telemetry emit on`, `@config collision telemetry emit off`
 
-When on, every detected collision is recorded to a 50-entry ring buffer accessible via `@collision events` and appended to `<sessionDir>/collision-events.jsonl`. MongoDB upload requires a configured connection and dispatcher database logging to be enabled.
+When on, every detected collision is recorded to a 50-entry ring buffer accessible via `@collision events` and appended to `<sessionDir>/collision-events.jsonl`.
 
 ## @config collision telemetry debugLog on|off - Toggle the debug-channel log
 

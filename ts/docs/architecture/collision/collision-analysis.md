@@ -506,9 +506,7 @@ specific high-traffic edge.
 
 The runtime detection points and the resolution strategies are
 configured via `@config collision …`. When emission is enabled, events reach
-the ring buffer, per-session JSONL, and the configured dispatcher sinks. With
-MongoDB configured and dispatcher database logging enabled, events also reach
-`telemetrydb.dispatcherlogs`. See the
+the ring buffer, per-session JSONL, and the configured dispatcher sinks. See the
 [Action Collision Detection section of the dispatcher package README](https://github.com/microsoft/TypeAgent/blob/main/ts/packages/dispatcher/dispatcher/README.md#action-collision-detection)
 for the configuration schema and resolution strategies.
 

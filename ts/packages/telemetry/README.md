@@ -4,18 +4,11 @@ Telemetry provider package for the TypeAgent project.
 
 ## Database logging
 
-MongoDB is the only supported database logging backend. Set
-`storage.database.mongoDbConnectionString` in `ts/config.local.yaml` or set
-`MONGODB_CONNECTION_STRING` to enable it. The dispatcher writes diagnostics to
-`telemetrydb.dispatcherlogs` and its prompt logger writes model requests to
-`telemetrydb.promptLogs`. The dispatcher command `@config log db off` controls
-only dispatcher diagnostics, not the prompt logger.
-
-The former Cosmos DB settings (`storage.database.cosmosDbConnectionString`
-and `COSMOSDB_CONNECTION_STRING`) no longer enable logging and can be removed
-from local configuration and deployment settings. If both databases were
-configured, only MongoDB is used now. Debug logging and OpenTelemetry can
-still run without a database.
+TypeAgent no longer uploads dispatcher diagnostics or LLM prompts to Cosmos DB
+or MongoDB. Remove `storage.database` and its legacy environment settings
+(`COSMOSDB_CONNECTION_STRING` and `MONGODB_CONNECTION_STRING`) from runtime
+configuration. The `@config log db` command has been removed. Debug logging
+and OpenTelemetry are unchanged.
 
 ## Trademarks
 

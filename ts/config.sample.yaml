@@ -338,10 +338,6 @@ storage:
     accessKeyId: AKIA...
     secretAccessKey: wJalr...
 
-  # MongoDB (optional remote logging).
-  database:
-    mongoDbConnectionString: mongodb+srv://user:pass@cluster.mongodb.net/telemetrydb
-
   # Elasticsearch (memory provider).
   elastic:
     apiKey: your-elastic-api-key

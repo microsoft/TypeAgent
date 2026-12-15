@@ -78,7 +78,6 @@ export async function createWebDispatcher(
         persistDir: instanceDir,
         storageProvider: getFsStorageProvider(),
         metrics: true,
-        dblogging: true,
         traceId: getTraceId(),
         telemetry: {
             structuredLogs,

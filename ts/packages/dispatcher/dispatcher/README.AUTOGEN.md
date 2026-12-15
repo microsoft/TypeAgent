@@ -76,7 +76,6 @@ To configure the Dispatcher, the following environment variables must be set:
 - `CLAUDE_FORCE_REASONING`: Boolean flag to enforce reasoning with Claude.
 - `COPILOT_REASONING_EFFORT`: Effort level for Copilot reasoning.
 - `COPILOT_REASONING_MODEL`: Model identifier for Copilot reasoning.
-- `MONGODB_CONNECTION_STRING`: Optional connection string for MongoDB logging.
 - `INSTANCE_NAME`: Name of the current instance.
 - `TYPEAGENT_REASONING_TIMEOUT_MS`: Timeout for reasoning operations in milliseconds.
 - `TYPEAGENT_REQUEST_ACTION_LOG_DIR`: Directory for logging request actions.

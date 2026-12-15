@@ -227,7 +227,6 @@ export function emitCollisionEvent(
                 );
             }
         }
-        // Persist events even when database logging is off.
         if (sessionDir) {
             appendCollisionToFile(sessionDir, stamped);
         }
