@@ -413,11 +413,13 @@ Usage: `@config dev off`
 
 Usage: `@config log db on`
 
-Enables remote upload of dispatcher telemetry (commands, translations, collision events emitted by `@config collision`) to the existing Cosmos `telemetrydb / dispatcherlogs` collection. Requires a `COSMOSDB_CONNECTION_STRING` environment variable. The DB sink self-disables on auth errors so a stale credential won't spam retries.
+Enables database logging for dispatcher telemetry, including commands, translations, and collision events emitted by `@config collision`. Requires `storage.database.mongoDbConnectionString` or `MONGODB_CONNECTION_STRING` and writes to the `telemetrydb.dispatcherlogs` MongoDB collection.
 
 ## @config log db off - Turn off logging
 
 Usage: `@config log db off`
+
+Disables dispatcher database logging. It does not disable local logs, OpenTelemetry, or the separate MongoDB prompt logger.
 
 ## @config collision - Show / configure action collision detection
 
@@ -452,7 +454,7 @@ Comma-separated agent names used by the `priority` resolution strategy (and as a
 
 Usage: `@config collision telemetry emit on`, `@config collision telemetry emit off`
 
-When on, every detected collision is recorded to a 50-entry ring buffer accessible via `@collision events` and appended to `<sessionDir>/collision-events.jsonl`. Remote upload to Cosmos is gated separately by `@config log db on`.
+When on, every detected collision is recorded to a 50-entry ring buffer accessible via `@collision events` and appended to `<sessionDir>/collision-events.jsonl`. MongoDB upload requires a configured connection and dispatcher database logging to be enabled.
 
 ## @config collision telemetry debugLog on|off - Toggle the debug-channel log
 
@@ -464,7 +466,7 @@ When on, every detected collision emits a line on the `typeagent:dispatcher:coll
 
 Usage: `@config collision telemetry experimentId E1.2-2026-05-12`, `@config collision telemetry experimentId ""` (clear), `@config collision telemetry experimentId` (show)
 
-Each emitted `CollisionEvent` is stamped with this string. Cosmos queries can then `WHERE experimentId = "E1.2-…"` to slice events for a specific rollout experiment without joining other tables.
+Each emitted `CollisionEvent` carries this string so you can filter events for a specific rollout experiment.
 
 ## @collision events - Show recent collision events from the ring buffer
 

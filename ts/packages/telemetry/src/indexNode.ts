@@ -8,19 +8,8 @@ export {
     MultiSinkLogger,
     LogEvent,
     LogEventSeverity,
-    CosmosContainerClient,
-    CosmosContainerClientFactory,
-    CosmosPartitionKeyBuilder,
-    CosmosBulkOperation,
-    CosmosBulkOperationResult,
-    CosmosBulkOperationResponse,
-    CosmosPartitionKey,
 } from "./logger/logger.js";
 export { createMongoDBLoggerSink } from "./logger/mongoLoggerSink.js";
-export {
-    createCosmosDBLoggerSink,
-    CosmosPartitionKeyBuilderFactory,
-} from "./logger/cosmosDBLoggerSink.js";
 export {
     createDatabaseLoggerSink,
     DatabaseLoggerSinkOptions,

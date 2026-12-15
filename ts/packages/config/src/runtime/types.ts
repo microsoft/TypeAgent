@@ -201,7 +201,6 @@ export interface ElasticConfig {
 }
 
 export interface DatabaseConfig {
-    readonly cosmosDbConnectionString?: string | undefined;
     readonly mongoDbConnectionString?: string | undefined;
 }
 

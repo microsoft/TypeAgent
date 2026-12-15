@@ -576,8 +576,8 @@ Embeddings are cached to disk and loaded at startup.
 > **Soft-rollout plan:** the staged experiment plan
 > ([`collision-rollout.md`](../collision/collision-rollout.md)) is the canonical
 > record of which detection points / strategies are being tested, how
-> testers opt in, what telemetry shape we capture, and the Cosmos query
-> reference. Update it as experiments run.
+> testers opt in, and what telemetry shape we capture. The archived Cosmos
+> queries apply only to historical records. Update the plan as experiments run.
 >
 > **Analysis tooling:** [`collision-analysis.md`](../collision/collision-analysis.md)
 > is the user guide to the data + analysis surface — corpus pipeline,

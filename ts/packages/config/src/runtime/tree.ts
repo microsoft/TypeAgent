@@ -412,9 +412,6 @@ export function configToTree(config: Config): ConfigTree {
     }
     if (config.storage.database) {
         const db: ConfigTree = {};
-        if (config.storage.database.cosmosDbConnectionString !== undefined)
-            db.cosmosDbConnectionString =
-                config.storage.database.cosmosDbConnectionString;
         if (config.storage.database.mongoDbConnectionString !== undefined)
             db.mongoDbConnectionString =
                 config.storage.database.mongoDbConnectionString;

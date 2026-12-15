@@ -739,10 +739,6 @@ function buildStorage(flat: Map<string, string>) {
         flat,
         MAPPING.azureStorageContainer.envVar,
     );
-    const cosmosDbConnectionString = popString(
-        flat,
-        MAPPING.cosmosDbConnectionString.envVar,
-    );
     const mongoDbConnectionString = popString(
         flat,
         MAPPING.mongoDbConnectionString.envVar,
@@ -765,17 +761,9 @@ function buildStorage(flat: Map<string, string>) {
                   secretAccessKey: awsSecret,
               }
             : undefined;
-    const database =
-        cosmosDbConnectionString || mongoDbConnectionString
-            ? {
-                  ...(cosmosDbConnectionString !== undefined
-                      ? { cosmosDbConnectionString }
-                      : {}),
-                  ...(mongoDbConnectionString !== undefined
-                      ? { mongoDbConnectionString }
-                      : {}),
-              }
-            : undefined;
+    const database = mongoDbConnectionString
+        ? { mongoDbConnectionString }
+        : undefined;
 
     const elasticApiKey = popString(flat, "ELASTIC_API_KEY");
     const elasticUri = popString(flat, "ELASTIC_URI");

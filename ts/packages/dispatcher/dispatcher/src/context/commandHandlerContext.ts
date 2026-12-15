@@ -13,11 +13,8 @@ import {
     MultiSinkLogger,
     createDebugLoggerSink,
     createDatabaseLoggerSink,
-    CosmosContainerClientFactory,
-    CosmosPartitionKeyBuilderFactory,
     PromptLogger,
     createPromptLogger,
-    PromptLoggerOptions,
 } from "@typeagent/telemetry";
 import { DevTrace } from "./devTrace.js";
 import { AgentCache } from "@typeagent/agent-cache";
@@ -133,9 +130,6 @@ import {
     registerBuiltInEntities,
 } from "@typeagent/action-grammar";
 import fs from "node:fs";
-import { CosmosClient, PartitionKeyBuilder } from "@azure/cosmos";
-import { CosmosPartitionKeyBuilder } from "@typeagent/telemetry";
-import { DefaultAzureCredential } from "@azure/identity";
 import { DisplayLog } from "../displayLog.js";
 import { RequestQueue } from "../queue/requestQueue.js";
 import type { QueueExecutionContext } from "../queue/requestQueue.js";
@@ -728,41 +722,6 @@ async function getSession(
     return session;
 }
 
-function getCosmosFactories(): PromptLoggerOptions {
-    const cosmosConnectionString = process.env["COSMOSDB_CONNECTION_STRING"];
-    let cosmosContainerFactory: CosmosContainerClientFactory | undefined;
-    let cosmosPartitionKeyBuilderFactory:
-        | CosmosPartitionKeyBuilderFactory
-        | undefined;
-
-    if (cosmosConnectionString && cosmosConnectionString !== "") {
-        cosmosContainerFactory = async (endpoint, dbName, containerName) => {
-            const client = new CosmosClient({
-                endpoint,
-                aadCredentials: new DefaultAzureCredential(),
-            });
-            const container = client.database(dbName).container(containerName);
-            return {
-                executeBulkOperations: (ops) =>
-                    container.items.executeBulkOperations(ops as any),
-            };
-        };
-
-        cosmosPartitionKeyBuilderFactory = () =>
-            new PartitionKeyBuilder() as unknown as CosmosPartitionKeyBuilder;
-    }
-
-    const result: PromptLoggerOptions = {};
-    if (cosmosContainerFactory !== undefined) {
-        result.cosmosContainerFactory = cosmosContainerFactory;
-    }
-    if (cosmosPartitionKeyBuilderFactory !== undefined) {
-        result.cosmosPartitionKeyBuilderFactory =
-            cosmosPartitionKeyBuilderFactory;
-    }
-    return result;
-}
-
 function getLoggerSink(
     isDbEnabled: () => boolean,
     clientIO: ClientIO,
@@ -772,9 +731,6 @@ function getLoggerSink(
     let dbLoggerSink: LoggerSink | undefined;
 
     try {
-        const { cosmosContainerFactory, cosmosPartitionKeyBuilderFactory } =
-            getCosmosFactories();
-
         dbLoggerSink = createDatabaseLoggerSink({
             dbName: "telemetrydb",
             collectionName: "dispatcherlogs",
@@ -787,8 +743,6 @@ function getLoggerSink(
                     DispatcherName,
                 );
             },
-            cosmosContainerFactory: cosmosContainerFactory,
-            cosmosPartitionKeyBuilderFactory: cosmosPartitionKeyBuilderFactory,
         });
     } catch (e) {
         clientIO.notify(
@@ -1284,7 +1238,7 @@ export async function initializeCommandHandlerContext(
             options?.agentInitOptions,
         );
         const constructionProvider = options?.constructionProvider;
-        const promptLogger = createPromptLogger(getCosmosFactories());
+        const promptLogger = createPromptLogger();
         // Developer-mode capture: mirror every complete translation prompt into
         // the dev trace so a translation can be inspected/reconstructed later.
         const devTrace = new DevTrace(() => ({

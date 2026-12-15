@@ -400,7 +400,7 @@ describe("hosted API container bootstrap", () => {
             ...config,
             storage: {
                 database: {
-                    cosmosDbConnectionString: "unsupported-connection",
+                    mongoDbConnectionString: "unsupported-connection",
                 },
             },
         };

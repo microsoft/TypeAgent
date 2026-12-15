@@ -267,9 +267,9 @@ The page is interactive at every level:
 
 ### Telemetry / events
 
-| Command                                | Purpose                                                                                                                                                                                                                                                     |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@collision events [-n N] [-k <kind>]` | Show recent runtime events from the in-memory ring buffer; ⚡ marks rows where the chosen candidate diverged from `first-match`. Backed by per-session JSONL at `<sessionDir>/collision-events.jsonl` and (if `@config log db on`) Cosmos `dispatcherlogs`. |
+| Command                                | Purpose                                                                                                                                                                                                             |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@collision events [-n N] [-k <kind>]` | Show recent runtime events from the in-memory ring buffer; ⚡ marks rows where the chosen candidate diverged from `first-match`. Events also persist to per-session JSONL at `<sessionDir>/collision-events.jsonl`. |
 
 ### Action similarity (S1)
 
@@ -460,7 +460,7 @@ specific high-traffic edge.
 - [`fuzzyCollision.ts`](https://github.com/microsoft/TypeAgent/blob/main/ts/packages/dispatcher/dispatcher/src/translation/fuzzyCollision.ts) —
   `fuzzy` (scaffolded; placeholder scorer)
 - [`collisionTelemetry.ts`](https://github.com/microsoft/TypeAgent/blob/main/ts/packages/dispatcher/dispatcher/src/context/collisionTelemetry.ts) —
-  `CollisionEvent` shape + ring buffer + JSONL + Cosmos hooks
+  `CollisionEvent` shape, ring buffer, JSONL, and dispatcher logging
 
 ### Analysis engines (this work)
 
@@ -505,13 +505,12 @@ specific high-traffic edge.
 ## Configuration & telemetry
 
 The runtime detection points and the resolution strategies are
-configured via `@config collision …`; events flow into the ring buffer,
-per-session JSONL, and (when `@config log db on`) Cosmos
-`telemetrydb / dispatcherlogs` with `eventName: "collision"`. **All of
-this is documented in detail** in the
+configured via `@config collision …`. When emission is enabled, events reach
+the ring buffer, per-session JSONL, and the configured dispatcher sinks. With
+MongoDB configured and dispatcher database logging enabled, events also reach
+`telemetrydb.dispatcherlogs`. See the
 [Action Collision Detection section of the dispatcher package README](https://github.com/microsoft/TypeAgent/blob/main/ts/packages/dispatcher/dispatcher/README.md#action-collision-detection)
-— including the full `CollisionConfig` schema, the four-strategy
-behavior, and the Cosmos query reference.
+for the configuration schema and resolution strategies.
 
 ## Where it's going
 

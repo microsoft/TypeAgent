@@ -4,6 +4,7 @@
 import {
     authModeFromString,
     buildConfig,
+    flatten,
     IDENTITY,
     parseSuffix,
     type FlatEnv,
@@ -332,18 +333,38 @@ describe("buildConfig: other sections", () => {
         expect(config.msGraph?.tenantId).toBe("tid");
     });
 
-    test("storage azure + cosmos", () => {
+    test("storage azure + mongo", () => {
         const flat: FlatEnv = {
             AZURE_STORAGE_ACCOUNT: "acc",
             AZURE_STORAGE_CONTAINER: "cont",
-            COSMOSDB_CONNECTION_STRING: "cs",
+            MONGODB_CONNECTION_STRING: "mongodb://example.invalid",
         };
         const config = buildConfig(flat);
         expect(config.storage.azure).toEqual({
             account: "acc",
             container: "cont",
         });
-        expect(config.storage.database?.cosmosDbConnectionString).toBe("cs");
+        expect(config.storage.database?.mongoDbConnectionString).toBe(
+            "mongodb://example.invalid",
+        );
+    });
+
+    test("legacy Cosmos YAML no longer configures a database logger", () => {
+        const cosmosDbConnectionString = "https://example.invalid";
+        const mongoDbConnectionString = "mongodb://example.invalid";
+        const legacyOnly = flatten({
+            storage: { database: { cosmosDbConnectionString } },
+        });
+        const mixed = flatten({
+            storage: {
+                database: { cosmosDbConnectionString, mongoDbConnectionString },
+            },
+        });
+        expect(legacyOnly).not.toHaveProperty("COSMOSDB_CONNECTION_STRING");
+        expect(buildConfig(legacyOnly).storage.database).toBeUndefined();
+        expect(mixed).toEqual({
+            MONGODB_CONNECTION_STRING: mongoDbConnectionString,
+        });
     });
 
     test("vault shared name", () => {

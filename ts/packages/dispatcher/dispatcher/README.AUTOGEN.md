@@ -76,7 +76,7 @@ To configure the Dispatcher, the following environment variables must be set:
 - `CLAUDE_FORCE_REASONING`: Boolean flag to enforce reasoning with Claude.
 - `COPILOT_REASONING_EFFORT`: Effort level for Copilot reasoning.
 - `COPILOT_REASONING_MODEL`: Model identifier for Copilot reasoning.
-- `COSMOSDB_CONNECTION_STRING`: Connection string for Azure Cosmos DB.
+- `MONGODB_CONNECTION_STRING`: Optional connection string for MongoDB logging.
 - `INSTANCE_NAME`: Name of the current instance.
 - `TYPEAGENT_REASONING_TIMEOUT_MS`: Timeout for reasoning operations in milliseconds.
 - `TYPEAGENT_REQUEST_ACTION_LOG_DIR`: Directory for logging request actions.
@@ -191,7 +191,7 @@ Workspace:
 - [@typeagent/website-memory](../../../packages/memory/website/README.md)
 - grammar-tools-core
 
-External: `@anthropic-ai/claude-agent-sdk`, `@azure/core-client`, `@azure/core-rest-pipeline`, `@azure/cosmos`, `@azure/identity`, `@github/copilot-sdk`, `@modelcontextprotocol/sdk`, `chalk`, `debug`, `exifreader`, `file-size`, `glob`, `html-to-text`, `open`, `proper-lockfile`, `string-width`, `typechat`, `zod`
+External: `@anthropic-ai/claude-agent-sdk`, `@azure/core-client`, `@azure/core-rest-pipeline`, `@github/copilot-sdk`, `@modelcontextprotocol/sdk`, `chalk`, `debug`, `exifreader`, `file-size`, `glob`, `html-to-text`, `open`, `proper-lockfile`, `string-width`, `typechat`, `zod`
 
 ### Used by
 
@@ -230,7 +230,6 @@ _10 environment variables referenced from `./src/` (set in `ts/.env` or your she
 - `CLAUDE_FORCE_REASONING`
 - `COPILOT_REASONING_EFFORT`
 - `COPILOT_REASONING_MODEL`
-- `COSMOSDB_CONNECTION_STRING`
 - `INSTANCE_NAME`
 - `TYPEAGENT_REASONING_TIMEOUT_MS`
 - `TYPEAGENT_REQUEST_ACTION_LOG_DIR`

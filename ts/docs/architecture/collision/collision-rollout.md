@@ -1,5 +1,10 @@
 # Soft Rollout: TypeAgent Collision Detection
 
+> The Cosmos DB setup and queries below describe the original rollout plan.
+> TypeAgent no longer uploads events to Cosmos DB. Use per-session
+> `collision-events.jsonl` for new runs, or configure MongoDB as described
+> in the [dispatcher README](../../../packages/dispatcher/dispatcher/README.md#telemetry--evaluation-surface).
+
 > Companion docs: [`collision-analysis.md`](./collision-analysis.md) is
 > the user guide to the data + analysis tooling (`@collision corpus *`,
 > `@collision neighborhoods preview`, the interactive HTML reports). The

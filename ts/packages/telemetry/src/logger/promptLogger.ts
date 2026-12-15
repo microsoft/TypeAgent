@@ -4,11 +4,9 @@
 import {
     LoggerSink,
     MultiSinkLogger,
-    CosmosContainerClientFactory,
     createDatabaseLoggerSink,
     createDebugLoggerSink,
 } from "@typeagent/telemetry";
-import { CosmosPartitionKeyBuilderFactory } from "./cosmosDBLoggerSink.js";
 
 import registerDebug from "debug";
 
@@ -17,8 +15,6 @@ const debugPromptLogger = registerDebug("typeagent:telemetry:promptLogger");
 export interface PromptLoggerOptions {
     dbName?: string;
     collectionName?: string;
-    cosmosContainerFactory?: CosmosContainerClientFactory;
-    cosmosPartitionKeyBuilderFactory?: CosmosPartitionKeyBuilderFactory;
 }
 
 /**
@@ -45,9 +41,6 @@ export class PromptLogger {
             dbLoggerSink = createDatabaseLoggerSink({
                 dbName: options?.dbName ?? "telemetrydb",
                 collectionName: options?.collectionName ?? "promptLogs",
-                cosmosContainerFactory: options?.cosmosContainerFactory,
-                cosmosPartitionKeyBuilderFactory:
-                    options?.cosmosPartitionKeyBuilderFactory,
             });
         } catch (e) {
             debugPromptLogger(`DB logging disabled. ${e}`);
