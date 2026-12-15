@@ -3,7 +3,7 @@
 
 <!-- AUTOGEN:DOCS:START -->
 
-<!-- AUTOGEN:DOCS:HASH:sha256=135666ba35cfc569cca62d909fa86f1190843afecee5beee62c26871029d5cd4 -->
+<!-- AUTOGEN:DOCS:HASH:sha256=1bc0fac4caca4499190f6c45af2f8de0ff283231e79c0c65dc66f5a1f7f999cb -->
 <!-- AUTOGEN:DOCS:SOURCE: ./README.md (hand-written documentation; this file is the AI-generated companion) -->
 
 # @typeagent/memory-client — AI-generated documentation
@@ -22,6 +22,8 @@ Typed clients and protocol schemas for the TypeAgent memory service
 
 - default → [./dist/index.js](./dist/index.js)
 - `./view-protocol` → [./dist/viewProtocol.js](./dist/viewProtocol.js)
+- `./wiki-ambiguity-protocol` → [./dist/wikiAmbiguityProtocol.js](./dist/wikiAmbiguityProtocol.js)
+- `./derived-view-presentation` → [./dist/derivedViewPresentation.js](./dist/derivedViewPresentation.js)
 
 ### Dependencies
 
@@ -39,10 +41,20 @@ External: `@modelcontextprotocol/client`, `zod`
 
 ### Files of interest
 
-`./src/index.ts`, `./src/acquisitionProtocol.ts`, `./src/agentSessionProtocol.ts`, …and 11 more under `./src/`.
+- [./src/index.ts](./src/index.ts)
+- [./src/acquisitionProtocol.ts](./src/acquisitionProtocol.ts)
+- [./src/agentSessionProtocol.ts](./src/agentSessionProtocol.ts)
+- [./src/derivedViewPresentation.ts](./src/derivedViewPresentation.ts)
+- [./src/frameProtocol.ts](./src/frameProtocol.ts)
+- [./src/graphProtocol.ts](./src/graphProtocol.ts)
+- [./src/inventoryProtocol.ts](./src/inventoryProtocol.ts)
+- [./src/knowledgeProtocol.ts](./src/knowledgeProtocol.ts)
+- [./src/memoryClient.ts](./src/memoryClient.ts)
+- [./src/protocol.ts](./src/protocol.ts)
+- _…and 9 more under `./src/`._
 
 ---
 
-_Auto-generated against commit `dfbb1dd26cd55181537e3d66daacfa5821e02f18` on `2026-11-01T08:18:02.889Z` by `docs-generate.yml`. Links validated at that commit; the working tree may have drifted by up to 24h. Re-run `pnpm --filter @typeagent/memory-client docs:verify-links` to spot-check._
+_Auto-generated against commit `fe7553e832b75a7de4dfe1e7d0a8d52a87209627` on `2026-12-01T08:26:54.056Z` by `docs-generate.yml`. Links validated at that commit; the working tree may have drifted by up to 24h. Re-run `pnpm --filter @typeagent/memory-client docs:verify-links` to spot-check._
 
 <!-- AUTOGEN:DOCS:END -->

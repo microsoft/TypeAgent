@@ -3,7 +3,7 @@
 
 <!-- AUTOGEN:DOCS:START -->
 
-<!-- AUTOGEN:DOCS:HASH:sha256=f4868a8486e0ad1231ff913a39963c0ed3fe5dc9281469e86814c5678dc100d6 -->
+<!-- AUTOGEN:DOCS:HASH:sha256=1e15a0cd754bff04c619c4577bc1cf13adcb8451aa68e7e7218109321b4f7f4b -->
 <!-- AUTOGEN:DOCS:SOURCE: ./README.md (hand-written documentation; this file is the AI-generated companion) -->
 
 # @typeagent/memory-mcp-server — AI-generated documentation
@@ -39,7 +39,7 @@ External: `@modelcontextprotocol/ext-apps`, `@modelcontextprotocol/sdk`, `zod`
 
 ### Files of interest
 
-`./src/index.ts`, `./src/agentSessionTools.ts`, `./src/graphTools.ts`, …and 14 more under `./src/`.
+`./src/index.ts`, `./src/agentSessionTools.ts`, `./src/frameTools.ts`, …and 15 more under `./src/`.
 
 ### Environment variables
 
@@ -51,6 +51,6 @@ _3 environment variables referenced from `./src/` (set in `ts/.env` or your shel
 
 ---
 
-_Auto-generated against commit `dfbb1dd26cd55181537e3d66daacfa5821e02f18` on `2026-11-01T08:18:02.889Z` by `docs-generate.yml`. Links validated at that commit; the working tree may have drifted by up to 24h. Re-run `pnpm --filter @typeagent/memory-mcp-server docs:verify-links` to spot-check._
+_Auto-generated against commit `fe7553e832b75a7de4dfe1e7d0a8d52a87209627` on `2026-12-01T08:26:54.056Z` by `docs-generate.yml`. Links validated at that commit; the working tree may have drifted by up to 24h. Re-run `pnpm --filter @typeagent/memory-mcp-server docs:verify-links` to spot-check._
 
 <!-- AUTOGEN:DOCS:END -->
