@@ -17,11 +17,10 @@
  *    non-browser callers don't send Origin, and the listener binds to
  *    loopback so this remains OS-level restricted.
  *  - An `Origin: "null"` header (sent by `file://` pages and sandboxed/
- *    opaque-origin documents) is allowed only when
- *    {@link OriginAllowlistOptions.allowNullOrigin} is `true` (the
- *    default, for backwards compatibility with agent-side bridges that
- *    may see opaque-origin clients). View-server gates that only ever
- *    serve browser tabs should set this to `false`.
+ *    opaque-origin documents) is rejected unless
+ *    {@link OriginAllowlistOptions.allowNullOrigin} is `true`. Any local
+ *    file or sandboxed frame can send it, so it doesn't identify a
+ *    trusted client.
  *  - All other `http(s)` origins are rejected; non-`http(s)` schemes are
  *    rejected unless explicitly named in {@link extensionSchemes}.
  *
@@ -54,10 +53,9 @@ export type OriginAllowlistOptions = {
     /**
      * Whether to accept `Origin: "null"` (the opaque-origin sentinel
      * sent by `file://` pages and sandboxed iframes). Defaults to
-     * `true` for backwards compatibility with agent-side bridges. View
-     * servers that only intend to serve same-origin browser tabs should
-     * set this to `false` so a malicious `file://` page can't read
-     * loopback responses.
+     * `false`: accepting it lets any local HTML file or sandboxed frame
+     * connect. Set it to `true` only for a client that can't present a
+     * real origin and that the server authenticates by other means.
      */
     allowNullOrigin?: boolean;
 };
@@ -150,7 +148,7 @@ export function createAgentOriginAllowlist(
     options: OriginAllowlistOptions = {},
 ): (origin: string | string[] | undefined) => boolean {
     const schemes = options.extensionSchemes ?? [];
-    const allowNullOrigin = options.allowNullOrigin ?? true;
+    const allowNullOrigin = options.allowNullOrigin ?? false;
     return (origin: string | string[] | undefined): boolean => {
         // Node's header types claim repeated headers may surface as
         // `string[]`. In practice the parser joins repeated Origin

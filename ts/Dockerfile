@@ -120,7 +120,10 @@ ENV TYPEAGENT_USER_DATA_DIR=/home/typeagent/.typeagent
 # chat view from its own hostname rather than localhost. Set
 # TYPEAGENT_API_ALLOWED_ORIGINS to that public origin when running this image,
 # e.g. TYPEAGENT_API_ALLOWED_ORIGINS=https://typeagent.example.com, or the
-# browser's dispatcher WebSocket will be refused with 403.
+# browser's dispatcher WebSocket will be refused with 403. Requests whose Host
+# header names anything else are refused with 421; list additional hostnames
+# (an internal probe name, for example) in TYPEAGENT_API_ALLOWED_HOSTS. Set
+# TYPEAGENT_API_ACTION_TOKEN for clients of the /action/ endpoint.
 
 RUN groupadd --gid 10001 typeagent \
     && useradd --uid 10001 --gid typeagent --no-create-home \

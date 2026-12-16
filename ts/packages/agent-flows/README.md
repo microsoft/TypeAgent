@@ -21,13 +21,19 @@ The helpers handle the common operations:
 ### Execution boundary
 
 The historical `sandbox` names below describe a restricted API surface, not
-hostile-code containment. The ordinary script helper uses `new Function` and frozen
-bindings. It races the script's promise against a timer but does not terminate
-the script on timeout. Synchronous code can block the timer; asynchronous work
-can continue after the caller receives a timeout. This differs from the
-worker-contained QuickJS runtime used by [checked program macros](../../docs/architecture/workflows/macros.md).
-PowerShell uses its own authorized Windows execution path, not this TypeScript
-executor. Shared helpers do not unify provider storage, permissions or recovery.
+hostile-code containment. The ordinary script helper runs each script in a
+fresh `node:vm` realm that holds no host objects: it has no Node globals,
+string code generation (`eval`, `Function`) is disabled, and the caller's API
+and parameters arrive as JSON copies, so results and errors are copied back the
+same way. The realm still shares the host's process and thread. A synchronous
+stretch is stopped after a short limit, but once a script has awaited, a busy
+loop blocks the host, and on timeout the helper stops waiting without
+cancelling pending API calls. Node does not treat `vm` as a security boundary;
+the worker-contained QuickJS runtime used by
+[checked program macros](../../docs/architecture/workflows/macros.md) is the
+stronger containment. PowerShell uses its own authorized Windows execution
+path, not this TypeScript executor. Shared helpers do not unify provider
+storage, permissions or recovery.
 
 ### Automations catalog
 

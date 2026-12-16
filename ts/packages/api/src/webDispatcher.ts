@@ -31,6 +31,7 @@ import {
     loadHostedApiAgentProviders,
     type ApiAgentProfile,
 } from "./hostedAgentProfile.js";
+import { formatActionCommand } from "./actionCommand.js";
 
 const debug = registerDebug("typeagent:webserver:api");
 registerDebug.enable("typeagent:webserver:*");
@@ -116,16 +117,7 @@ export async function createWebDispatcher(
     async function handleAction(action: FullAction): Promise<any> {
         // TODO: expose executeAction so we can call that directly instead of running it through a command
         // TODO: bubble back any action results along with the command result
-
-        const paramStr =
-            action.parameters && Object.keys(action.parameters).length
-                ? `--parameters '${JSON.stringify(action.parameters).replaceAll("'", "\\'")}'`
-                : "";
-
-        await awaitCommand(
-            dispatcher,
-            `@action ${action.schemaName} ${action.actionName} ${paramStr}`,
-        );
+        await awaitCommand(dispatcher, formatActionCommand(action));
     }
 
     async function processShellRequest(
