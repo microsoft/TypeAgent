@@ -295,8 +295,9 @@ export class TypeAgentAPIWebServer {
             const actionResult = await this.actionHandler(action);
             sendJson(response, 200, actionResult ?? {});
         } catch (ex) {
+            console.error("Action handler failed", ex);
             sendJson(response, 500, {
-                error: ex instanceof Error ? ex.message : String(ex),
+                error: "Internal Server Error",
             });
         }
     }
