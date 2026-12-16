@@ -338,11 +338,6 @@ storage:
     accessKeyId: AKIA...
     secretAccessKey: wJalr...
 
-  # Databases (telemetry sinks).
-  database:
-    cosmosDbConnectionString: https://my-cosmos-db.documents.azure.com:443/
-    mongoDbConnectionString: mongodb+srv://user:pass@cluster.mongodb.net/telemetrydb
-
   # Elasticsearch (memory provider).
   elastic:
     apiKey: your-elastic-api-key

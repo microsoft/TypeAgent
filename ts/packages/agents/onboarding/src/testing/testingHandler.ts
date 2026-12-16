@@ -605,7 +605,6 @@ async function createTestDispatcher(integrationName: string) {
         persistDir: tmpDir,
         storageProvider: getFsStorageProvider(),
         clientIO,
-        dblogging: false,
     });
 
     return { dispatcher, buffer };

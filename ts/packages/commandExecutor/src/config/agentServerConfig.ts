@@ -106,12 +106,6 @@ export interface DispatcherConfig {
     metrics?: boolean;
 
     /**
-     * Enable database logging
-     * @default false
-     */
-    dbLogging?: boolean;
-
-    /**
      * Enable knowledge extraction from conversations
      */
     conversationMemory?: {
@@ -173,7 +167,6 @@ export interface ResolvedAgentServerConfig {
         persistSession: boolean;
         persistDir: string;
         metrics: boolean;
-        dbLogging: boolean;
         conversationMemory: {
             requestKnowledgeExtraction: boolean;
             actionResultKnowledgeExtraction: boolean;
@@ -196,7 +189,6 @@ export const DEFAULT_CONFIG: ResolvedAgentServerConfig = {
         persistSession: true,
         persistDir: "~/.typeagent",
         metrics: true,
-        dbLogging: false,
         conversationMemory: {
             requestKnowledgeExtraction: false,
             actionResultKnowledgeExtraction: false,
@@ -241,9 +233,6 @@ export function mergeConfig(
             metrics:
                 userConfig.dispatcher?.metrics ??
                 DEFAULT_CONFIG.dispatcher.metrics,
-            dbLogging:
-                userConfig.dispatcher?.dbLogging ??
-                DEFAULT_CONFIG.dispatcher.dbLogging,
             conversationMemory: {
                 requestKnowledgeExtraction:
                     userConfig.dispatcher?.conversationMemory

@@ -13963,38 +13963,6 @@
     },
     {
       "host": "system",
-      "path": "config log",
-      "description": "Toggle logging",
-      "group": true,
-      "args": [],
-      "flags": []
-    },
-    {
-      "host": "system",
-      "path": "config log db",
-      "description": "Toggle logging",
-      "group": true,
-      "args": [],
-      "flags": []
-    },
-    {
-      "host": "system",
-      "path": "config log db off",
-      "description": "Turn off logging",
-      "group": false,
-      "args": [],
-      "flags": []
-    },
-    {
-      "host": "system",
-      "path": "config log db on",
-      "description": "Turn on logging",
-      "group": false,
-      "args": [],
-      "flags": []
-    },
-    {
-      "host": "system",
       "path": "config match",
       "description": "Configure match behavior",
       "group": true,

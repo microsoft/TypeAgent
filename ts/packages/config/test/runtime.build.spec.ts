@@ -4,6 +4,7 @@
 import {
     authModeFromString,
     buildConfig,
+    flatten,
     IDENTITY,
     parseSuffix,
     type FlatEnv,
@@ -332,18 +333,31 @@ describe("buildConfig: other sections", () => {
         expect(config.msGraph?.tenantId).toBe("tid");
     });
 
-    test("storage azure + cosmos", () => {
+    test("builds Azure storage config", () => {
         const flat: FlatEnv = {
             AZURE_STORAGE_ACCOUNT: "acc",
             AZURE_STORAGE_CONTAINER: "cont",
-            COSMOSDB_CONNECTION_STRING: "cs",
         };
         const config = buildConfig(flat);
         expect(config.storage.azure).toEqual({
             account: "acc",
             container: "cont",
         });
-        expect(config.storage.database?.cosmosDbConnectionString).toBe("cs");
+    });
+
+    test("legacy database YAML does not override supported storage config", () => {
+        const cosmosDbConnectionString = "https://example.invalid";
+        const mongoDbConnectionString = "mongodb://example.invalid";
+        const mixed = flatten({
+            storage: {
+                azure: { account: "account", container: "sessions" },
+                database: { cosmosDbConnectionString, mongoDbConnectionString },
+            },
+        });
+        expect(mixed).toEqual({
+            AZURE_STORAGE_ACCOUNT: "account",
+            AZURE_STORAGE_CONTAINER: "sessions",
+        });
     });
 
     test("vault shared name", () => {

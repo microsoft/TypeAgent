@@ -54,7 +54,6 @@ The first configuration file found is used. If no configuration file is found, d
     "persistSession": true,
     "persistDir": "~/.typeagent",
     "metrics": true,
-    "dbLogging": false,
     "conversationMemory": {
       "requestKnowledgeExtraction": false,
       "actionResultKnowledgeExtraction": false
@@ -127,9 +126,6 @@ Dispatcher configuration options.
 
 - **`metrics`** (boolean, default: `true`)
   Enable metrics collection.
-
-- **`dbLogging`** (boolean, default: `false`)
-  Enable database logging.
 
 - **`conversationMemory`** (object)
   Knowledge extraction settings:

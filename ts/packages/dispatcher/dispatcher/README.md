@@ -247,7 +247,6 @@ By default agents runs out of proc in their own process. This is to ensure that 
 | ----------------------------- | ------------------------------------------------------------------------------ |
 | `@config bot on\|off`         | Toggle the LLM translation (Turn off to rely on constructions only if enabled) |
 | `@config explanation on\|off` | Toggle LLM explanation (Turn off to stop updating construction store)          |
-| `@config log db on\|off`      | Toggle sending logging information to a remote database (default: on)          |
 
 ### Diagnostics
 
@@ -282,7 +281,7 @@ The trash icon on a message bubble routes through a separate persistence path. T
 
 When two or more agents can plausibly handle the same user input, the dispatcher needs a policy for picking a winner. The default ("first-match") preserves legacy behavior — silently take the first validated match — but the dispatcher also supports detecting collisions across four points and applying one of four configurable resolution strategies. This subsystem is **off by default**; opt in per detection point via session config.
 
-> **Soft-rollout plan:** see [`collision-rollout.md`](../../../docs/architecture/collision/collision-rollout.md) for the staged experiment plan (observability first, then strategy A/B), tester opt-in protocol, telemetry pipeline, and Cosmos query reference. That document is the canonical record for any experiment touching this subsystem — update it as experiments run.
+> **Soft-rollout plan:** see [`collision-rollout.md`](../../../docs/architecture/collision/collision-rollout.md) for the staged experiment plan (observability first, then strategy A/B), tester opt-in protocol, and historical telemetry queries. Update it as experiments run.
 >
 > **Analysis tooling:** see [`collision-analysis.md`](../../../docs/architecture/collision/collision-analysis.md) for the user guide to the data + analysis surface — `@collision similar` / `@collision probe` / `@collision corpus *` / `@collision neighborhoods preview`, the three interactive HTML visualizations, and the operational scripts that exercise them.
 
@@ -364,9 +363,9 @@ When `telemetry.emit` is true, every detected collision lands in **three places*
 
 1. **In-memory ring buffer** on `CommandHandlerContext.collisionEvents` (cap 50). Surfaced via `@collision events`.
 2. **Per-session JSONL** at `<sessionDir>/collision-events.jsonl` — one line per event, survives shell exit. Always written when emit is on; no DB credentials needed.
-3. **Existing logger pipeline** (Cosmos `telemetrydb / dispatcherlogs`, `eventName: "collision"`) — gated separately by `@config log db on`. The DB sink self-disables on auth errors so a stale credential won't spam retries.
+3. **Dispatcher logger**: forwards events to configured debug and structured OpenTelemetry sinks.
 
-Each event carries `kind` (detection point), `strategy`, `candidates[]` (with per-candidate `matchedCount` / `nonOptionalCount` / `wildcardCharCount` / `priorityRank`), `chosen`, `firstMatchCandidate` (counterfactual — what `first-match` would have picked, lets every Cosmos query measure strategy divergence in one row), `classifier` (for grammarMatch), `requestId`, `experimentId` (set via `@config collision telemetry experimentId`), `sessionId`, `elapsedMs`, `note`.
+Each event carries `kind` (detection point), `strategy`, `candidates[]` (with per-candidate `matchedCount` / `nonOptionalCount` / `wildcardCharCount` / `priorityRank`), `chosen`, `firstMatchCandidate` (what `first-match` would have picked), `classifier` (for grammarMatch), `requestId`, `experimentId` (set via `@config collision telemetry experimentId`), `sessionId`, `elapsedMs`, `note`.
 
 `DEBUG=typeagent:dispatcher:collision` enables a one-line log per event when `telemetry.debugLog` is true (on by default).
 
@@ -386,9 +385,8 @@ Runtime opt-in via `@config collision …` and ring-buffer inspection via `@coll
 | `@config collision priority [<list>]`                              | Set / show the comma-separated `priorityOrder` used by the `priority` strategy.                                                                                                                                    |
 | `@config collision telemetry emit [on\|off]`                       | Toggle the ring-buffer + JSONL capture.                                                                                                                                                                            |
 | `@config collision telemetry debugLog [on\|off]`                   | Toggle the `typeagent:dispatcher:collision` debug log.                                                                                                                                                             |
-| `@config collision telemetry experimentId [<id>]`                  | Stamp every emitted event with this tag. Use to slice Cosmos queries per experiment.                                                                                                                               |
+| `@config collision telemetry experimentId [<id>]`                  | Stamp every emitted event with this tag so it can be filtered by experiment.                                                                                                                                       |
 | `@collision events [-n <N>] [-k <kind>]`                           | Show recent events from the in-memory ring buffer with kind / strategy badges and a ⚡ marker on rows where the chosen candidate diverged from `first-match`.                                                      |
-| `@config log db [on\|off]`                                         | Toggle DocumentDB upload (gates remote sink — independent of the per-session local capture).                                                                                                                       |
 
 Calibration knobs (`classifier` / `topN` / `scoreDeltaThreshold` / `scorer` / `similarityThreshold`) are intentionally not exposed via `@config collision` — they're long-tail tuning, not opt-in toggles, and the same `data.json` accepts hand edits when needed.
 
@@ -409,7 +407,6 @@ A typical Phase 1 observability experiment looks like:
 ```
 @package install vampire                           # one-time install from catalog source
 @config agent vampire                              # enable the test agent
-@config log db on                                  # remote upload (Cosmos)
 @config collision telemetry emit on                # capture events
 @config collision telemetry experimentId E1.2-2026-05-12
 @config collision grammarMatch detect on           # opt in to detection
@@ -532,7 +529,7 @@ Each file is written beside its agent's schema source (`packages/agents/<name>/s
 - **Real `ActionEmbeddingScorer` implementation** — the fuzzy detection point is fully wired but the only shipped scorer (`PlaceholderScorer`) returns 0 for all pairs. Selecting `scorer: "actionEmbedding"` today logs a "not implemented; falling back to placeholder" warning. Reusing the embedding model already loaded by `semanticSearchActionSchema` is the natural follow-up.
 - **Runtime fuzzy detection hook** — `fuzzy.runtimeEnabled` is in the config but the call site in `matchCollision.ts` (post-resolver fuzzy candidate scan) is not yet wired up. Static fuzzy scanning is wired.
 - **`pause-and-prompt` for `MultipleAction`** — requires batch-executor pause/resume support. Today this strategy auto-degrades to `downgrade-to-priority`.
-- ~~**Runtime collision-events command** — `@grammar collisions` covers the static-scan side (cross-agent grammar overlap, with concrete witnesses via NFA product construction). The runtime side — `lastStaticCollisions` (post-load) and the `collisionEvents` ring buffer (per-request) — is still programmatic-only and needs a command surface.~~ Done (M5): `@collision events` surfaces the per-event ring buffer; events also persist to `<sessionDir>/collision-events.jsonl` and (when `dblogging` is on) to Cosmos. The `lastStaticCollisions` post-load snapshot is still programmatic-only.
+- ~~**Runtime collision-events command** — `@grammar collisions` covers the static-scan side (cross-agent grammar overlap, with concrete witnesses via NFA product construction). The runtime side — `lastStaticCollisions` (post-load) and the `collisionEvents` ring buffer (per-request) — is still programmatic-only and needs a command surface.~~ Done (M5): `@collision events` surfaces the per-event ring buffer; events also persist to `<sessionDir>/collision-events.jsonl`. The `lastStaticCollisions` post-load snapshot is still programmatic-only.
 - **Threshold calibration** — `fuzzy.similarityThreshold: 0.85` is a placeholder. Once a real scorer lands, calibrate against a labeled set of agent-action pairs.
 - **On-disk fuzzy matrix cache** — once fuzzy scoring is non-trivial, cache the static pairwise matrix in the agent cache directory so it doesn't re-run on every dispatcher boot.
 - **Clarify-loop bias** — when the user picks an agent in response to a `ClarifyMultipleAgentMatches`, the same collision can repeat on the next round-trip. Mitigation: temporarily set `lastActionSchemaName` to the user's pick to bias re-translation. Deferred until/unless it bites in evaluation.

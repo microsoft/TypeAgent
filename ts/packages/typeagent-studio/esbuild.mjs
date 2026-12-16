@@ -8,18 +8,6 @@ import * as path from "node:path";
 const watch = process.argv.includes("--watch");
 
 /**
- * Studio imports the `@typeagent/telemetry` barrel for logging/profiling
- * symbols, but never creates the MongoDB logger sink. The barrel still pulls
- * the full `mongodb` driver into the node bundles (its client-side-encryption
- * crypto callbacks embed PEM `-----BEGIN/END PRIVATE KEY-----` delimiters that
- * trip vsce's secret scanner). Alias `mongodb` to an inert stub so the real
- * driver never ships, keeping the package secret-free and much smaller.
- */
-const nodeBundleAlias = {
-    mongodb: path.resolve("src/stubs/mongodbStub.cjs"),
-};
-
-/**
  * Optional local-embedding native stack (transformers.js → onnxruntime-node →
  * sharp). It is loaded lazily via dynamic import in `@typeagent/aiclient` only
  * when the embedding provider is "local"; keep it external so esbuild never
@@ -80,7 +68,6 @@ const extensionConfig = {
     bundle: true,
     outfile: "dist/extension.js",
     external: ["vscode", ...localEmbeddingExternals],
-    alias: nodeBundleAlias,
     format: "cjs",
     platform: "node",
     target: "node20",
@@ -122,7 +109,6 @@ const serviceConfig = {
     // cycle: studio-service is aggregated by studio-agent, which default-agent
     // -provider in turn depends on. See studio-service/src/wildcardValidation.ts.
     external: ["vscode", "default-agent-provider", ...localEmbeddingExternals],
-    alias: nodeBundleAlias,
     format: "cjs",
     platform: "node",
     target: "node20",

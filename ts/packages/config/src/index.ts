@@ -98,7 +98,6 @@ export {
     type AwsStorageConfig,
     type Config,
     type DecisionConfig,
-    type DatabaseConfig,
     type Deployment,
     type DeploymentEndpoint,
     type DeploymentMode,

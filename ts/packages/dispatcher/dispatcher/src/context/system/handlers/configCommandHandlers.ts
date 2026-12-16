@@ -2603,7 +2603,7 @@ function renderCollisionShowHTML(cfg: {
         cfg.fuzzy.detect ||
         cfg.contextSelector.detect;
     const summary = anyOn
-        ? `<div style="font-size:11px;color:${C_MUTED};margin-bottom:10px;">Detection is <b style="color:#070;">active</b> on at least one point. Telemetry is captured when emit=on; remote upload requires <code>@config log db on</code>.</div>`
+        ? `<div style="font-size:11px;color:${C_MUTED};margin-bottom:10px;">Detection is <b style="color:#070;">active</b> on at least one point. Telemetry is captured when emit=on.</div>`
         : `<div style="font-size:11px;color:${C_MUTED};margin-bottom:10px;">All detection points are <b>off</b> — runtime behavior is byte-identical to legacy first-match. Opt in with <code>@config collision &lt;point&gt; detect on</code>.</div>`;
 
     return (
@@ -3397,24 +3397,6 @@ export function getConfigCommandHandlers(): CommandHandlerTable {
                     },
                 },
             },
-            log: {
-                description: "Toggle logging",
-                commands: {
-                    db: getToggleHandlerTable(
-                        "logging",
-                        async (context, enable) => {
-                            // Honor the toggle: previously hardcoded to
-                            // false regardless of `enable`, which made
-                            // `@config log db on` a no-op and blocked
-                            // every collision-rollout experiment from
-                            // uploading to Cosmos.
-                            context.sessionContext.agentContext.dblogging =
-                                enable;
-                        },
-                    ),
-                },
-            },
-
             collision: getCollisionCommandHandlers(),
         },
     };

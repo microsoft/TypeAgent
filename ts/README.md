@@ -466,7 +466,7 @@ Search the code base with '"typeagent:' will give all the traces available.
 
 ### Logging
 
-TypeAgent does not collect telemetry by default. Developer can enable logging to a mongodb for internal debugging purpose by providing a mongodb connection string with the `MONGODB_CONNECTION_STRING` variable in `config.local.yaml` (under `storage.mongo.connectionString`) or the legacy `.env` file.
+TypeAgent no longer uploads diagnostics or prompts to a database. See the [telemetry package](packages/telemetry/README.md) for debug logging and OpenTelemetry.
 
 ### Experiment with Local LLM via Ollama
 

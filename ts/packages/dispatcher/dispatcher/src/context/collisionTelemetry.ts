@@ -100,7 +100,7 @@ export type CollisionEvent = {
     /**
      * Tester-set tag for grouping events into an experiment window.  Auto-
      * filled from `collision.telemetry.experimentId` when the tester has
-     * set one; useful in Cosmos queries to slice events by `E1.2`,
+     * set one; useful for filtering events by `E1.2`,
      * `E2.1`, etc.  Empty string treated as undefined.
      */
     experimentId?: string | undefined;
@@ -130,8 +130,7 @@ export type CollisionTelemetryHost = {
     /**
      * Optional — when present and `collision.telemetry.emit` is true,
      * each emitted event is forwarded as `logEvent("collision", event)`.
-     * Reaches the existing dispatcher sinks (debug log + Cosmos when
-     * `@config log db on`).
+     * Reaches the configured dispatcher sinks.
      */
     logger?: CollisionLogger | undefined;
     session: {
@@ -213,11 +212,7 @@ export function emitCollisionEvent(
                 host.collisionEvents.length - RING_BUFFER_SIZE,
             );
         }
-        // Forward to the dispatcher logger when present.  The DB sink
-        // self-gates on `dblogging`, so events only reach Cosmos when the
-        // tester has run `@config log db on`; the debug sink always
-        // captures locally.  Wrapped so a sink misbehaving never disrupts
-        // the colliding request.
+        // A failing sink must not interrupt the request or the JSONL capture.
         if (host.logger) {
             try {
                 host.logger.logEvent(
@@ -232,10 +227,6 @@ export function emitCollisionEvent(
                 );
             }
         }
-        // Append to the per-session JSONL so events survive shell exit
-        // even when the Cosmos sink is off (e.g. a tester without DB
-        // credentials).  The ring buffer alone caps at RING_BUFFER_SIZE
-        // and is in-memory only.
         if (sessionDir) {
             appendCollisionToFile(sessionDir, stamped);
         }

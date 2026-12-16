@@ -368,17 +368,6 @@ const staticServiceConfigs: ServiceKeyConfig[] = [
         },
     },
 
-    // MongoDB
-    {
-        name: "MongoDB",
-        description: "Logging and telemetry storage",
-        requiredKeys: ["MONGODB_CONNECTION_STRING"],
-        expectedFormats: {
-            MONGODB_CONNECTION_STRING:
-                "mongodb+srv://<username>:<password>@<cluster>.mongodb.net/<database>",
-        },
-    },
-
     // Ollama (Local LLM)
     {
         name: "Ollama",
