@@ -13,11 +13,19 @@ After setting up and building at the workspace root, there are several ways to s
 The server can be started with `npm run start` in this package's directory. Then connect to `http://localhost:3000` using a web browser. If you want to load the Shell interface in the browser window you want to open `http://localhost:3000/chatView.html`
 
 It binds loopback (`127.0.0.1`) so a local run isn't reachable from the network.
-The server has no authentication: anything that can reach the port can dispatch
-actions with your permissions - send mail from your account, read your files,
-drive your browser. Set `host` in `data/config.json`, or `TYPEAGENT_API_HOST`
-(which wins), to bind another address, and only do so behind a network boundary
-you control.
+Apart from the token on `/action/` described below, the server has no
+authentication: anything that can reach the port can use the dispatcher
+WebSocket with your permissions - send mail from your account, read your
+files, drive your browser. Set `host` in `data/config.json`, or
+`TYPEAGENT_API_HOST` (which wins), to bind another address, and only do so
+behind a network boundary you control.
+
+Every HTTP request and WebSocket upgrade must name this server in its `Host`
+header; anything else is refused with `421 Misdirected Request`. Accepted
+hostnames are loopback names, a specific (non-wildcard) `host` bind address,
+the hostnames of `TYPEAGENT_API_ALLOWED_ORIGINS`, and any listed in
+`TYPEAGENT_API_ALLOWED_HOSTS` (comma separated, e.g.
+`typeagent.local,192.168.1.10`).
 
 The `/action/` endpoint and the dispatcher WebSocket also refuse requests that a
 web page could have caused (checked via the `Origin` and `Sec-Fetch-Site`
@@ -33,16 +41,28 @@ gets no CORS header. The clients that need these files load them from the page
 this server itself served, so they are same-origin and need no header. (This
 previously went out as `*`, which let any site on the web read them.)
 
-`/action/` accepts GET so simple clients such as IOT devices can submit an
-action as a URL. That keeps one gap: the checks above identify a browser
-request by its headers, and browsers released before fetch metadata support
-(roughly Firefox 90 and Safari 16.4) send neither `Origin` nor
-`Sec-Fetch-Site` on an image or script load. On those browsers a page the user
-visits can still reach `/action/` on loopback with a tag like
-`<img src="http://localhost:3000/action/?a=...">`, because a request with no
-headers at all is indistinguishable from a non-browser client. Current
-browsers label that request `cross-site` and it is refused. Use a current
-browser, or drop GET support locally if you need to close this off entirely.
+#### Submitting actions
+
+`/action/` accepts only `POST` with a JSON body and an
+`Authorization: Bearer <token>` header. A web page can't attach that header to
+a cross-origin request without a CORS preflight the server never approves, and
+it can't learn the token. The token is `TYPEAGENT_API_ACTION_TOKEN` when that
+is set, which is how remote clients such as IOT devices are configured.
+Otherwise the server generates a new token at each start and writes it to
+`api-action-token` in the instance directory (the startup log prints the
+path), readable by the current account:
+
+```bash
+curl -X POST http://localhost:3000/action/ \
+  -H "Authorization: Bearer $(cat <instance-dir>/api-action-token)" \
+  -H "Content-Type: application/json" \
+  -d '{"schemaName":"player","actionName":"pause","parameters":{}}'
+```
+
+`schemaName` and `actionName` must be plain identifiers (letters, digits, `_`,
+`.` and `-`), and `parameters`, when present, must be a JSON object. The
+response is `401` without a valid token, `405` for other methods, `415` for a
+non-JSON body, and `421` for an unrecognized `Host`.
 
 ### Docker Image
 
@@ -102,7 +122,10 @@ broaden the production agent surface.
 The image sets `TYPEAGENT_API_HOST=0.0.0.0` because the published port is the
 point there and the container is the isolation boundary. Set
 `TYPEAGENT_API_ALLOWED_ORIGINS` to the public origin the chat view is served
-from so browser clients pass the Origin gate.
+from so browser clients pass the Origin and Host gates, add any other hostname
+the service is reached by (such as a platform health probe's) to
+`TYPEAGENT_API_ALLOWED_HOSTS`, and set `TYPEAGENT_API_ACTION_TOKEN` if
+`/action/` clients should reach the container.
 
 Run the offline container smoke harness with:
 

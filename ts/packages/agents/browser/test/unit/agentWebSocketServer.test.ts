@@ -410,10 +410,10 @@ describe("isAllowedAgentOrigin", () => {
         expect(isAllowedAgentOrigin("http://[::1]:8081")).toBe(true);
         expect(isAllowedAgentOrigin("https://[::1]:5173")).toBe(true);
     });
-    it("returns true for missing/null Origin", () => {
+    it("returns true for missing Origin and false for null Origin", () => {
         expect(isAllowedAgentOrigin(undefined)).toBe(true);
         expect(isAllowedAgentOrigin("")).toBe(true);
-        expect(isAllowedAgentOrigin("null")).toBe(true);
+        expect(isAllowedAgentOrigin("null")).toBe(false);
     });
     it("rejects arbitrary http(s) origins", () => {
         expect(isAllowedAgentOrigin("https://evil.example.com")).toBe(false);
@@ -429,10 +429,7 @@ describe("isAllowedAgentOrigin", () => {
 });
 
 // Direct tests of the shared factory cover the policy knobs we expose
-// (`allowNullOrigin`, the `string[]` header normalization). The
-// agent-side wrapper above tests the default `allowNullOrigin: true`
-// branch as a side effect; these tests add explicit coverage for the
-// view-server posture where `"null"` must be rejected.
+// (`allowNullOrigin`, the `string[]` header normalization).
 describe("createAgentOriginAllowlist", () => {
     describe("allowNullOrigin option", () => {
         it('rejects Origin: "null" when allowNullOrigin is false', () => {
@@ -456,9 +453,9 @@ describe("createAgentOriginAllowlist", () => {
             expect(allow("http://127.0.0.1")).toBe(true);
             expect(allow("http://[::1]:5173")).toBe(true);
         });
-        it('accepts Origin: "null" by default (backwards-compat)', () => {
+        it('rejects Origin: "null" by default', () => {
             const allow = createAgentOriginAllowlist();
-            expect(allow("null")).toBe(true);
+            expect(allow("null")).toBe(false);
         });
         it('accepts Origin: "null" when allowNullOrigin is explicitly true', () => {
             const allow = createAgentOriginAllowlist({

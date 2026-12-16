@@ -6,6 +6,7 @@ import {
     studioWorkspaceKey,
 } from "@typeagent/core/runtime";
 import type { StudioServiceEntry } from "@typeagent/core/runtime";
+import { WebSocket } from "ws";
 import {
     StudioRegistryServer,
     announceStudioService,
@@ -55,6 +56,25 @@ describe("studio service registry relay", () => {
     it("lookup returns null for an unknown workspace", async () => {
         expect(await lookupStudioService("nope", { endpoint })).toBeNull();
     });
+
+    it.each(["null", "vscode-webview://abc", "http://localhost:3000"])(
+        "refuses an upgrade with Origin %p",
+        async (origin) => {
+            const status = await new Promise<number | undefined>((resolve) => {
+                const socket = new WebSocket(endpoint, { origin });
+                socket.once("open", () => {
+                    socket.close();
+                    resolve(101);
+                });
+                socket.once("unexpected-response", (_req, res) => {
+                    resolve(res.statusCode);
+                    socket.terminate();
+                });
+                socket.once("error", () => resolve(undefined));
+            });
+            expect(status).toBe(403);
+        },
+    );
 
     it("announce then lookup round-trips the entry", async () => {
         const entry = makeEntry();

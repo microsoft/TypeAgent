@@ -11,9 +11,13 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import {
     createServer,
     IncomingHttpHeaders,
+    IncomingMessage,
     OutgoingHttpHeaders,
     Server,
+    ServerResponse,
 } from "node:http";
+import { isAllowedApiHost } from "./hostPolicy.js";
+import { isAuthorizedActionRequest } from "./actionToken.js";
 import {
     createServer as createSecureServer,
     Server as SecureServer,
@@ -68,13 +72,9 @@ export function resolveListenHost(config: TypeAgentAPIServerConfig): string {
  *    serves) and `none` (the user typed the URL) are allowed.
  *
  * Non-browser clients (curl, an IoT device) send neither header and are
- * allowed - the loopback bind is what keeps them local. That is also the
- * limit of this check: browsers without fetch metadata support (before
- * roughly Firefox 90 and Safari 16.4) send neither header on an image load
- * either, so on those a cross-site `<img>` to `/action/` is indistinguishable
- * from an IoT client and still gets through. Current browsers label it
- * `cross-site` and are refused. Closing that off completely means dropping
- * GET or requiring a secret, both of which break existing callers.
+ * allowed. This check is defense in depth: `/action/` also requires a POST
+ * with a bearer token (see actionToken.ts), which a page can't supply, and
+ * every request must pass the `Host` check in hostPolicy.ts.
  */
 export function isTrustedActionRequest(headers: IncomingHttpHeaders): boolean {
     const origin = headers.origin;
@@ -85,17 +85,54 @@ export function isTrustedActionRequest(headers: IncomingHttpHeaders): boolean {
     return site === undefined || site === "same-origin" || site === "none";
 }
 
+const MAX_ACTION_BODY_BYTES = 64 * 1024;
+
+function readBody(request: IncomingMessage, limit: number): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const chunks: Buffer[] = [];
+        let size = 0;
+        request.on("data", (chunk: Buffer) => {
+            size += chunk.length;
+            if (size > limit) {
+                reject(new Error("Request body too large"));
+                request.destroy();
+                return;
+            }
+            chunks.push(chunk);
+        });
+        request.on("end", () =>
+            resolve(Buffer.concat(chunks).toString("utf8")),
+        );
+        request.on("error", reject);
+    });
+}
+
+function isJsonContentType(value: string | undefined): boolean {
+    return (
+        value !== undefined &&
+        value.split(";")[0].trim().toLowerCase() === "application/json"
+    );
+}
+
+function sendJson(response: ServerResponse, status: number, body: unknown) {
+    response.writeHead(status, { "Content-Type": "application/json" });
+    response.end(JSON.stringify(body));
+}
+
 export class TypeAgentAPIWebServer {
     public server: Server<any, any>;
     private secureServer: SecureServer<any, any> | undefined;
-    private actionHandler: (action: any) => any;
+    private actionHandler: (action: any) => unknown;
     private config: TypeAgentAPIServerConfig;
+    readonly listenHost: string;
 
     constructor(
         config: TypeAgentAPIServerConfig,
-        actionHandler: (action: any) => any,
+        actionHandler: (action: any) => unknown,
+        private readonly actionToken: string,
     ) {
         this.config = config;
+        this.listenHost = resolveListenHost(config);
 
         // web server
         this.server = createServer((request: any, response: any) => {
@@ -129,6 +166,15 @@ export class TypeAgentAPIWebServer {
     }
 
     serve(config: TypeAgentAPIServerConfig, request: any, response: any) {
+        if (!isAllowedApiHost(request.headers.host, this.listenHost)) {
+            console.warn(
+                `Refused request for host '${request.headers.host}' (${request.socket.remoteAddress})`,
+            );
+            response.writeHead(421, { "Content-Type": "text/plain" });
+            response.end("Misdirected Request\n");
+            return;
+        }
+
         // serve up the requested file if we have it
         const root: string = path.resolve(config.wwwroot);
         let requestedFile: string =
@@ -141,44 +187,9 @@ export class TypeAgentAPIWebServer {
             return this.printHeaders(request, response);
         }
 
-        // process POST requests
         const url = new URL(request.url, "http://localhost");
-        if (
-            url.pathname == "/action/" &&
-            (request.method === "PUT" || request.method === "GET")
-        ) {
-            if (!isTrustedActionRequest(request.headers)) {
-                console.warn(
-                    `Refused action request from origin '${request.headers.origin}' (${request.socket.remoteAddress})`,
-                );
-                response.writeHead(403, { "Content-Type": "application/json" });
-                response.end(JSON.stringify({ error: "Forbidden" }));
-                return;
-            }
-
-            let data: string | null = "";
-            if (request.method === "PUT") {
-                data = request.read();
-            } else {
-                data = url.searchParams.get("a");
-            }
-
-            try {
-                const action: any = JSON.parse(data?.toString() ?? "");
-                console.log(
-                    "Received action request: ",
-                    JSON.stringify(action, null, 2),
-                );
-
-                const actionResult = this.actionHandler(action);
-
-                response.writeHead(200, { "Content-Type": "application/json" });
-                response.end(JSON.stringify(actionResult));
-            } catch (ex) {
-                response.writeHead(500, { "Content-Type": "application/json" });
-                response.end(JSON.stringify({ error: ex }));
-            }
-
+        if (url.pathname == "/action/") {
+            void this.serveAction(request, response);
             return;
         }
 
@@ -223,8 +234,75 @@ export class TypeAgentAPIWebServer {
         response.end("Invalid Request!\n");
     }
 
+    /**
+     * `/action/` dispatches with the local user's permissions, so it only
+     * accepts `POST` with a JSON body and `Authorization: Bearer <token>`.
+     * A web page can't attach that header to a cross-origin request without
+     * a CORS preflight this server never approves, and can't learn the token.
+     */
+    private async serveAction(
+        request: IncomingMessage,
+        response: ServerResponse,
+    ) {
+        if (request.method !== "POST") {
+            response.writeHead(405, {
+                Allow: "POST",
+                "Content-Type": "application/json",
+            });
+            response.end(JSON.stringify({ error: "Method Not Allowed" }));
+            return;
+        }
+        if (!isTrustedActionRequest(request.headers)) {
+            console.warn(
+                `Refused action request from origin '${request.headers.origin}' (${request.socket.remoteAddress})`,
+            );
+            sendJson(response, 403, { error: "Forbidden" });
+            return;
+        }
+        if (
+            !isAuthorizedActionRequest(
+                request.headers.authorization,
+                this.actionToken,
+            )
+        ) {
+            response.writeHead(401, {
+                "Content-Type": "application/json",
+                "WWW-Authenticate": "Bearer",
+            });
+            response.end(JSON.stringify({ error: "Unauthorized" }));
+            return;
+        }
+        if (!isJsonContentType(request.headers["content-type"])) {
+            sendJson(response, 415, { error: "Expected application/json" });
+            return;
+        }
+
+        let action: unknown;
+        try {
+            action = JSON.parse(await readBody(request, MAX_ACTION_BODY_BYTES));
+        } catch (ex) {
+            sendJson(response, 400, {
+                error: ex instanceof Error ? ex.message : "Invalid request",
+            });
+            return;
+        }
+
+        try {
+            console.log(
+                "Received action request: ",
+                JSON.stringify(action, null, 2),
+            );
+            const actionResult = await this.actionHandler(action);
+            sendJson(response, 200, actionResult ?? {});
+        } catch (ex) {
+            sendJson(response, 500, {
+                error: ex instanceof Error ? ex.message : String(ex),
+            });
+        }
+    }
+
     start() {
-        const host = resolveListenHost(this.config);
+        const host = this.listenHost;
         const port = this.config.port ?? DEFAULT_PORT;
         if (!isLoopbackHost(host)) {
             console.warn(
