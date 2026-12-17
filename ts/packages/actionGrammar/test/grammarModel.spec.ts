@@ -7,6 +7,7 @@ import {
     defaultGrammarModel,
     resolveGrammarModel,
 } from "../src/generation/grammarModel.js";
+import { ClaudeGrammarGenerator } from "../src/generation/grammarGenerator.js";
 import { SchemaToGrammarGenerator } from "../src/generation/schemaToGrammarGenerator.js";
 import { ScenarioBasedGrammarGenerator } from "../src/generation/scenarioBasedGenerator.js";
 import { GrammarWarmer } from "../src/generation/grammarWarmer.js";
@@ -41,6 +42,15 @@ describe("grammar model selection", () => {
         expect(resolveGrammarModel({ model: "claude-custom" }).provider).toBe(
             "claude",
         );
+    });
+
+    it("uses a non-retired Claude default for the Claude provider", () => {
+        // claude-sonnet-4-20250514 was retired by Anthropic on 2026-06-15.
+        expect(defaultClaudeGrammarModel).toBe("claude-sonnet-5-5");
+        expect(
+            (new ClaudeGrammarGenerator() as unknown as { model: string })
+                .model,
+        ).toBe(defaultClaudeGrammarModel);
     });
 
     it("uses an injected query without contacting a provider", async () => {
