@@ -4,6 +4,7 @@
 import express, { Express, Request, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { LOOPBACK_HOST } from "@typeagent/websocket-utils/loopback";
+import { createServer } from "node:http";
 import path from "path";
 import { fileURLToPath } from "url";
 import { FeatureConfig, ServerConfig, SSEManager } from "./types.js";
@@ -91,7 +92,7 @@ export class BaseServer {
         // Rate limiting
         const limiter = rateLimit({
             windowMs: this.config.rateLimitWindow || 60000,
-            max: this.config.rateLimitMax || 100,
+            limit: this.config.rateLimitMax || 100,
         });
         this.app.use(limiter);
 
@@ -239,29 +240,7 @@ export class BaseServer {
      */
     start(): Promise<void> {
         return new Promise((resolve, reject) => {
-            const server = this.app.listen(
-                this.config.port,
-                LOOPBACK_HOST,
-                () => {
-                    this.boundPort = (
-                        server.address() as { port: number }
-                    ).port;
-                    debug(
-                        `Server running at http://localhost:${this.boundPort}`,
-                    );
-                    debug(
-                        `Registered features: ${Array.from(this.features.keys()).join(", ")}`,
-                    );
-                    server.removeListener("error", onStartupError);
-                    server.on("error", (err: NodeJS.ErrnoException) => {
-                        console.error(
-                            `Server runtime error on port ${this.boundPort}:`,
-                            err,
-                        );
-                    });
-                    resolve();
-                },
-            );
+            const server = createServer(this.app);
             const onStartupError = (err: NodeJS.ErrnoException) => {
                 if (err.code === "EADDRINUSE") {
                     reject(
@@ -273,7 +252,22 @@ export class BaseServer {
                     reject(err);
                 }
             };
-            server.on("error", onStartupError);
+            server.once("error", onStartupError);
+            server.listen(this.config.port, LOOPBACK_HOST, () => {
+                this.boundPort = (server.address() as { port: number }).port;
+                debug(`Server running at http://localhost:${this.boundPort}`);
+                debug(
+                    `Registered features: ${Array.from(this.features.keys()).join(", ")}`,
+                );
+                server.removeListener("error", onStartupError);
+                server.on("error", (err: NodeJS.ErrnoException) => {
+                    console.error(
+                        `Server runtime error on port ${this.boundPort}:`,
+                        err,
+                    );
+                });
+                resolve();
+            });
         });
     }
 }
