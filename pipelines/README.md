@@ -55,6 +55,8 @@ image aliases in Azure DevOps, not in the repository.
 
 Authorize each pipeline individually under **Agent pools → Security → Pipeline
 permissions**. The smoke change detector stays on Microsoft-hosted Ubuntu.
+Azure CLI tasks use their service connection's login rather than an identity
+provided by the agent. The standalone CLI smoke step uses workload identity.
 After changing aliases, verify the actual agent OS and key provisioning on
 both smoke legs and the live job. A YAML preview alone does not validate routing.
 

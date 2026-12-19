@@ -27,7 +27,11 @@ function pipeline(name) {
 
 const smoke = pipeline("azure-smoke-tests");
 const integration = pipeline("azure-live-tests");
-const smokeJob = smoke.jobs.find((job) => job.job === "shell_and_cli");
+const platformLoop = "${{ each platform in split('Linux,Windows', ',') }}";
+const smokeJobs = smoke.jobs.flatMap((entry) => entry[platformLoop] ?? entry);
+const smokeJob = smokeJobs.find(
+    (job) => job.job === "shell_and_cli_${{ lower(platform) }}",
+);
 const liveJob = integration.jobs.find((job) => job.job === "live_tests");
 const liveStep = liveJob.steps.find(
     (step) => step.displayName === "Live Tests (Linux)",
@@ -55,7 +59,7 @@ test("required smoke preserves CLI and shell coverage without broad live integra
     ]) {
         assert.ok(smokeJob.steps.some((step) => step.displayName === name));
     }
-    for (const job of smoke.jobs) {
+    for (const job of smokeJobs) {
         for (const step of job.steps) {
             assert.notEqual(step.displayName, "Live Tests (Linux)");
             const command = [
@@ -73,18 +77,37 @@ test("required smoke preserves CLI and shell coverage without broad live integra
     }
 });
 
-test("smoke and live jobs select their pool and platform images from pipeline variables", () => {
-    const { linux, windows } = smokeJob.strategy.matrix;
-    assert.equal(linux.image, "$(TestLinuxImage)");
-    assert.equal(windows.image, "$(TestWindowsImage)");
-    assert.deepEqual(smokeJob.pool, {
-        name: "$(TestAgentPool)",
-        demands: ["ImageOverride -equals $(image)"],
-    });
+test("each test job uses a direct image variable without nested macro expansion", () => {
+    assert.ok(smoke.jobs.some((entry) => entry[platformLoop]));
+    assert.equal(smokeJob.dependsOn, "detect_changes");
+    assert.equal(smokeJob.pool.name, "$(TestAgentPool)");
+    for (const platform of ["Linux", "Windows"]) {
+        const demands = smokeJob.pool.demands.map((demand) =>
+            demand.replace("${{ platform }}", platform),
+        );
+        assert.deepEqual(demands, [
+            `ImageOverride -equals $(Test${platform}Image)`,
+        ]);
+    }
     assert.deepEqual(liveJob.pool, {
         name: "$(TestAgentPool)",
-        demands: [`ImageOverride -equals ${linux.image}`],
+        demands: ["ImageOverride -equals $(TestLinuxImage)"],
     });
+});
+
+test("test jobs use the service connection rather than the agent identity", () => {
+    for (const step of [...smokeJob.steps, ...liveJob.steps]) {
+        if (step.task === "AzureCLI@2") {
+            assert.equal(
+                step.env.AZURE_TOKEN_CREDENTIALS,
+                "AzureCliCredential",
+            );
+        }
+    }
+    const cli = smokeJob.steps.find(
+        (step) => step.displayName === "Test CLI - smoke",
+    );
+    assert.equal(cli.env.AZURE_TOKEN_CREDENTIALS, "WorkloadIdentityCredential");
 });
 
 test("automatic live integration selects only main and never PRs", () => {
@@ -125,10 +148,6 @@ test("smoke build scope defaults to full and only changes build coverage, not te
     );
     assert.match(build.pwsh, /exit \$status/);
     assert.ok(!build.continueOnError);
-    assert.deepEqual(Object.keys(smokeJob.strategy.matrix).sort(), [
-        "linux",
-        "windows",
-    ]);
     const usages = JSON.stringify(smoke).match(/parameters\.smokeBuildScope/g);
     assert.equal(
         usages.length,
