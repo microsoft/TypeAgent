@@ -41,6 +41,25 @@ definition (or in a linked variable group):
 | `azureStorageAccountName`   | Azure Blob Storage account for shell/MSI uploads                         |
 | `azureStorageContainerName` | Container name within the storage account                                |
 
+### Smoke and live test agents
+
+Set these nonsecret variables under **Edit → Variables** on each Azure DevOps
+pipeline. Leave queue-time overrides disabled. Keep the actual pool name and
+image aliases in Azure DevOps, not in the repository.
+
+| Variable           | Pipelines      | Value                                                 |
+| ------------------ | -------------- | ----------------------------------------------------- |
+| `TestAgentPool`    | Smoke and live | Name of the managed pool authorized for the test jobs |
+| `TestLinuxImage`   | Smoke and live | Ubuntu 24.04 image alias compatible with Playwright   |
+| `TestWindowsImage` | Smoke only     | Windows image alias for the full shell suite          |
+
+Authorize each pipeline individually under **Agent pools → Security → Pipeline
+permissions**. The smoke change detector stays on Microsoft-hosted Ubuntu.
+Azure CLI tasks use their service connection's login rather than an identity
+provided by the agent. The standalone CLI smoke step uses workload identity.
+After changing aliases, verify the actual agent OS and key provisioning on
+both smoke legs and the live job. A YAML preview alone does not validate routing.
+
 ## Smoke tests on pull requests from forks
 
 Keep **TypeAgent Smoke Tests** required for PRs and merge-queue candidates.
@@ -145,7 +164,7 @@ queue while validating the latency improvement.
 Offline contract checks, from `ts/`:
 
 ```powershell
-node --test tools\scripts\test\liveTestsPipeline.spec.mjs tools\scripts\test\smokeTestsAuthorization.spec.mjs
+pnpm run ci:node --test tools\scripts\test\liveTestsPipeline.spec.mjs tools\scripts\test\smokeTestsAuthorization.spec.mjs
 ```
 
 These checks do not authenticate, fetch keys, call models, or validate Azure
