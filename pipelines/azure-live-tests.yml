@@ -47,7 +47,9 @@ jobs:
     timeoutInMinutes: 90
     cancelTimeoutInMinutes: 5
     pool:
-      vmImage: ubuntu-24.04
+      name: aisystems-devops-pool-westus3
+      demands:
+        - ImageOverride -equals ubuntu-24.04-g2-nvme
     steps:
       - template: include-prepare-repo.yml
         parameters:

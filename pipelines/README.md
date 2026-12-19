@@ -41,6 +41,26 @@ definition (or in a linked variable group):
 | `azureStorageAccountName`   | Azure Blob Storage account for shell/MSI uploads                         |
 | `azureStorageContainerName` | Container name within the storage account                                |
 
+## Agent pool for smoke and live tests
+
+The CLI and shell smoke matrix and the Linux live-test job use
+`aisystems-devops-pool-westus3`. Authorize **TypeAgent Smoke Tests** and
+**TypeAgent Live Tests** individually under **Project settings → Agent pools →
+Security → Pipeline permissions**. Do not open the pool to all pipelines.
+The smoke change detector stays on Microsoft-hosted Ubuntu and needs no vault
+access.
+
+The pool has multiple images. Keep the `ImageOverride` demands aligned with its
+`ubuntu-24.04-g2-nvme` and `windows-2025-g2-nvme` aliases. Without a demand,
+both smoke legs could run on the pool's first image.
+
+Before enforcing network restrictions on `build-pipeline-kv`, verify that
+**Azure login + Get Keys** succeeds on both smoke legs and in live integration.
+In the perimeter logs, confirm those requests matched the pool's outbound IP
+rule rather than the vault's public fallback. The service connection still
+needs Key Vault permissions. MSI signing uses a different vault and is not
+part of this change.
+
 ## Smoke tests on pull requests from forks
 
 Keep **TypeAgent Smoke Tests** required for PRs and merge-queue candidates.
@@ -145,7 +165,7 @@ queue while validating the latency improvement.
 Offline contract checks, from `ts/`:
 
 ```powershell
-node --test tools\scripts\test\liveTestsPipeline.spec.mjs tools\scripts\test\smokeTestsAuthorization.spec.mjs
+pnpm run ci:node --test tools\scripts\test\liveTestsPipeline.spec.mjs tools\scripts\test\smokeTestsAuthorization.spec.mjs
 ```
 
 These checks do not authenticate, fetch keys, call models, or validate Azure

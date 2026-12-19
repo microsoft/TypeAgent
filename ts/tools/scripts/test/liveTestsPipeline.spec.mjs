@@ -73,6 +73,21 @@ test("required smoke preserves CLI and shell coverage without broad live integra
     }
 });
 
+test("vault-backed tests select the managed pool image for each platform", () => {
+    const pool = "aisystems-devops-pool-westus3";
+    const { linux, windows } = smokeJob.strategy.matrix;
+    assert.deepEqual(smokeJob.pool, {
+        name: pool,
+        demands: ["ImageOverride -equals $(image)"],
+    });
+    assert.equal(linux.image, "ubuntu-24.04-g2-nvme");
+    assert.equal(windows.image, "windows-2025-g2-nvme");
+    assert.deepEqual(liveJob.pool, {
+        name: pool,
+        demands: [`ImageOverride -equals ${linux.image}`],
+    });
+});
+
 test("automatic live integration selects only main and never PRs", () => {
     assert.deepEqual(integration.trigger.branches.include, ["main"]);
     assert.equal(integration.trigger.batch, true);
@@ -274,7 +289,6 @@ test("live integration preserves native setup and builds before testing", () => 
     const build = liveJob.steps.findIndex(
         (step) => step.displayName === "Build",
     );
-    assert.equal(liveJob.pool.vmImage, "ubuntu-24.04");
     assert.equal(preparation, 0);
     assert.equal(liveJob.steps[preparation].parameters.registry, "$(REGISTRY)");
     assert.ok(nativeSetup > preparation);

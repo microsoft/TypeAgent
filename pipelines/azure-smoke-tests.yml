@@ -165,12 +165,14 @@ jobs:
       # (equivalent to the GitHub matrix's fail-fast: false).
       matrix:
         linux:
-          # Playwright 1.57 does not support ubuntu-latest's Ubuntu 26.04 image.
-          image: ubuntu-24.04
+          # Playwright 1.57 requires Ubuntu 24.04 rather than 26.04.
+          image: ubuntu-24.04-g2-nvme
         windows:
-          image: windows-latest
+          image: windows-2025-g2-nvme
     pool:
-      vmImage: $(image)
+      name: aisystems-devops-pool-westus3
+      demands:
+        - ImageOverride -equals $(image)
     steps:
       # Checkout + internal npm registry auth + Node + pnpm install
       # (--frozen-lockfile --strict-peer-dependencies).
