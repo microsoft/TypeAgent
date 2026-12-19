@@ -73,6 +73,20 @@ test("required smoke preserves CLI and shell coverage without broad live integra
     }
 });
 
+test("smoke and live jobs select their pool and platform images from pipeline variables", () => {
+    const { linux, windows } = smokeJob.strategy.matrix;
+    assert.equal(linux.image, "$(TestLinuxImage)");
+    assert.equal(windows.image, "$(TestWindowsImage)");
+    assert.deepEqual(smokeJob.pool, {
+        name: "$(TestAgentPool)",
+        demands: ["ImageOverride -equals $(image)"],
+    });
+    assert.deepEqual(liveJob.pool, {
+        name: "$(TestAgentPool)",
+        demands: [`ImageOverride -equals ${linux.image}`],
+    });
+});
+
 test("automatic live integration selects only main and never PRs", () => {
     assert.deepEqual(integration.trigger.branches.include, ["main"]);
     assert.equal(integration.trigger.batch, true);
@@ -274,7 +288,6 @@ test("live integration preserves native setup and builds before testing", () => 
     const build = liveJob.steps.findIndex(
         (step) => step.displayName === "Build",
     );
-    assert.equal(liveJob.pool.vmImage, "ubuntu-24.04");
     assert.equal(preparation, 0);
     assert.equal(liveJob.steps[preparation].parameters.registry, "$(REGISTRY)");
     assert.ok(nativeSetup > preparation);

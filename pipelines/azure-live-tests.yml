@@ -47,7 +47,9 @@ jobs:
     timeoutInMinutes: 90
     cancelTimeoutInMinutes: 5
     pool:
-      vmImage: ubuntu-24.04
+      name: $(TestAgentPool)
+      demands:
+        - ImageOverride -equals $(TestLinuxImage)
     steps:
       - template: include-prepare-repo.yml
         parameters:
