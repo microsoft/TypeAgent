@@ -140,18 +140,6 @@ export const SIMPLE_CONFIG_MAPPINGS = {
         configPath: "storage.aws.secretAccessKey",
         valueKind: "string",
     },
-    cosmosDbConnectionString: {
-        envVar: "COSMOSDB_CONNECTION_STRING",
-        configPath: "storage.database.cosmosDbConnectionString",
-        valueKind: "string",
-        omitEmptyInProjection: true,
-    },
-    mongoDbConnectionString: {
-        envVar: "MONGODB_CONNECTION_STRING",
-        configPath: "storage.database.mongoDbConnectionString",
-        valueKind: "string",
-        omitEmptyInProjection: true,
-    },
     sharedVault: {
         envVar: "TYPEAGENT_SHAREDVAULT",
         configPath: "vault.shared",

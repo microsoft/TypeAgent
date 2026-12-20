@@ -2,6 +2,14 @@
 
 Telemetry provider package for the TypeAgent project.
 
+## Database logging
+
+TypeAgent no longer uploads dispatcher diagnostics or LLM prompts to Cosmos DB
+or MongoDB. Remove `storage.database` and its legacy environment settings
+(`COSMOSDB_CONNECTION_STRING` and `MONGODB_CONNECTION_STRING`) from runtime
+configuration. The `@config log db` command has been removed. Debug logging
+and OpenTelemetry are unchanged.
+
 ## Trademarks
 
 This project may contain trademarks or logos for projects, products, or services. Authorized use of Microsoft

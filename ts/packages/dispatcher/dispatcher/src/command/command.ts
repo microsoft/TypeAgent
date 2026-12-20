@@ -661,7 +661,6 @@ export async function processCommand(
 }
 
 export const enum unicodeChar {
-    wood = "🪵",
     constructionSign = "🚧",
     floppyDisk = "💾",
     stopSign = "🛑",
@@ -681,10 +680,6 @@ function getDispatcherStatusDetails(context: CommandHandlerContext) {
         if (!constructionStore.isAutoSave()) {
             disabled.push(unicodeChar.floppyDisk);
         }
-    }
-
-    if (!context.dblogging) {
-        disabled.push(unicodeChar.wood);
     }
 
     const prompt: string[] = [];

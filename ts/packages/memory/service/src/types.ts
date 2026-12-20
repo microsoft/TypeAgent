@@ -267,6 +267,7 @@ export interface SourceContentRequest {
     offset?: number;
     maxChars?: number;
     indexedLocator?: string;
+    includeIndexedBlock?: boolean;
 }
 
 export interface SourceContent {
@@ -279,6 +280,7 @@ export interface SourceContent {
     totalChars: number;
     truncated: boolean;
     nextOffset?: number;
+    indexedBlock?: string;
 }
 
 export interface SourceReplaceRequest {
@@ -678,6 +680,8 @@ export interface MemoryServiceCapabilities {
         publication: true;
         search: true;
         builds?: true;
+        wikiAmbiguityReviews?: true;
+        wikiAmbiguityResolution?: boolean;
         editMerging?: true;
         maintenance?: true;
         informationalWiki?: true;
@@ -1023,6 +1027,11 @@ export interface CorpusIndex {
         request: IndexedFragmentRequest,
     ): Promise<IndexedFragmentSelection>;
     resolveIndexedLocator?(
+        sourceId: string,
+        revisionId: string,
+        locator: string,
+    ): Promise<string>;
+    resolveIndexedBlock?(
         sourceId: string,
         revisionId: string,
         locator: string,

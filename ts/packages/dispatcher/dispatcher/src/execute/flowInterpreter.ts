@@ -37,10 +37,12 @@ export type ScriptStepDef = {
     body: string;
     parameters: Record<string, unknown>;
     sandbox: {
+        // Enforced: the only commands the body may call.
         allowedCmdlets: string[];
-        allowedPaths: string[];
+        // Not enforced by the dispatcher; they require OS-level containment.
+        allowedPaths?: string[];
         maxExecutionTime: number;
-        networkAccess: boolean;
+        networkAccess?: boolean;
     };
 };
 
@@ -176,6 +178,159 @@ function resolveParams(
 
 // ── Script step execution ────────────────────────────────────────────────
 
+const SCRIPT_PARAMETER_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const MAX_SCRIPT_ENV_LENGTH = 30_000;
+const MAX_SCRIPT_EXECUTION_SECONDS = 600;
+
+/**
+ * PowerShell host for flow script steps. It is a constant: the step body,
+ * parameter values and allowed command list arrive in environment variables,
+ * so no value ever becomes PowerShell source text. Values are assigned with
+ * Set-Variable rather than written as quoted literals.
+ *
+ * Before running the body it enforces `sandbox.allowedCmdlets` on the parsed
+ * AST: every command must be a static name in the list, and constructs that
+ * reach .NET or run code without naming a command (member invocation, type
+ * literals, `&`/`.` invocation, function/type definitions, `using`, and
+ * `#requires -Modules`) are refused. `allowedPaths` and `networkAccess` need
+ * OS-level containment and are not enforced here.
+ */
+const SCRIPT_STEP_HOST = `
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$__taBody = [string]$env:TYPEAGENT_FLOW_SCRIPT
+$__taAllowed = ConvertFrom-Json -InputObject ([string]$env:TYPEAGENT_FLOW_ALLOWED_COMMANDS)
+$__taAllowed = @($__taAllowed)
+$__taParams = ConvertFrom-Json -InputObject ([string]$env:TYPEAGENT_FLOW_PARAMETERS)
+Remove-Item -Path Env:TYPEAGENT_FLOW_SCRIPT, Env:TYPEAGENT_FLOW_ALLOWED_COMMANDS, Env:TYPEAGENT_FLOW_PARAMETERS
+$__taTokens = $null
+$__taErrors = $null
+$__taAst = [System.Management.Automation.Language.Parser]::ParseInput($__taBody, [ref]$__taTokens, [ref]$__taErrors)
+if ($__taErrors.Count -gt 0) {
+    [Console]::Error.WriteLine('Flow script policy denied execution (PARSE_ERROR).')
+    exit 1
+}
+$__taViolations = [System.Collections.Generic.HashSet[string]]::new()
+$__taDenied = @(
+    [System.Management.Automation.Language.InvokeMemberExpressionAst],
+    [System.Management.Automation.Language.TypeExpressionAst],
+    [System.Management.Automation.Language.UsingStatementAst],
+    [System.Management.Automation.Language.UsingExpressionAst],
+    [System.Management.Automation.Language.FunctionDefinitionAst],
+    [System.Management.Automation.Language.TypeDefinitionAst],
+    [System.Management.Automation.Language.ConfigurationDefinitionAst]
+)
+[void]$__taAst.FindAll({
+    param($node)
+    foreach ($type in $__taDenied) {
+        if ($node -is $type) {
+            [void]$__taViolations.Add($type.Name)
+            return $false
+        }
+    }
+    if ($node -is [System.Management.Automation.Language.CommandAst]) {
+        if ($node.InvocationOperator -ne [System.Management.Automation.Language.TokenKind]::Unknown) {
+            [void]$__taViolations.Add('INVOCATION_OPERATOR')
+            return $false
+        }
+        $name = $node.GetCommandName()
+        if ([string]::IsNullOrWhiteSpace($name)) {
+            [void]$__taViolations.Add('DYNAMIC_COMMAND')
+        } elseif ($name -notin $__taAllowed) {
+            [void]$__taViolations.Add('COMMAND_NOT_ALLOWED:' + $name)
+        } elseif ($name -ieq 'ForEach-Object' -and @($node.CommandElements | Where-Object { $_ -is [System.Management.Automation.Language.ScriptBlockExpressionAst] }).Count -eq 0) {
+            [void]$__taViolations.Add('FOREACH_MEMBER_MODE')
+        }
+    }
+    return $false
+}, $true)
+$__taRequirements = $__taAst.ScriptRequirements
+if ($null -ne $__taRequirements -and (@($__taRequirements.RequiredModules).Count -gt 0 -or @($__taRequirements.RequiredPSSnapIns).Count -gt 0)) {
+    [void]$__taViolations.Add('REQUIRED_MODULE')
+}
+if ($__taViolations.Count -gt 0) {
+    [Console]::Error.WriteLine('Flow script policy denied execution (' + [string]::Join(', ', $__taViolations) + ').')
+    exit 1
+}
+foreach ($__taParam in @($__taParams.PSObject.Properties)) {
+    Set-Variable -Name $__taParam.Name -Value ([string]$__taParam.Value)
+}
+$__taScript = [scriptblock]::Create($__taBody)
+Remove-Variable -Name __taBody, __taAllowed, __taParams, __taTokens, __taErrors, __taAst, __taViolations, __taDenied, __taRequirements, __taParam -ErrorAction SilentlyContinue
+$ErrorActionPreference = 'Continue'
+. $__taScript
+`;
+
+export type ScriptStepLaunch = {
+    args: string[];
+    env: Record<string, string>;
+    timeoutMs: number;
+};
+
+/**
+ * Validate a script step and build its PowerShell launch. Throws when the
+ * step can't be run safely: an invalid parameter name, a missing or
+ * malformed command allowlist, or an out-of-range timeout.
+ */
+export function prepareScriptStepLaunch(
+    step: ScriptStepDef,
+    resolvedParams: Record<string, unknown>,
+): ScriptStepLaunch {
+    if (typeof step.body !== "string") {
+        throw new Error("Script step body must be a string");
+    }
+    const allowed = step.sandbox?.allowedCmdlets;
+    if (
+        !Array.isArray(allowed) ||
+        allowed.some((name) => typeof name !== "string")
+    ) {
+        throw new Error(
+            "Script step sandbox must declare allowedCmdlets as a list of command names",
+        );
+    }
+    const seconds = step.sandbox.maxExecutionTime;
+    if (
+        typeof seconds !== "number" ||
+        !Number.isFinite(seconds) ||
+        seconds <= 0 ||
+        seconds > MAX_SCRIPT_EXECUTION_SECONDS
+    ) {
+        throw new Error(
+            `Script step maxExecutionTime must be between 1 and ${MAX_SCRIPT_EXECUTION_SECONDS} seconds`,
+        );
+    }
+    const values: Record<string, string> = {};
+    for (const [name, value] of Object.entries(resolvedParams)) {
+        if (!SCRIPT_PARAMETER_NAME.test(name) || name.startsWith("__ta")) {
+            throw new Error(`Invalid script parameter name '${name}'`);
+        }
+        values[name] = String(value ?? "");
+    }
+    const env = {
+        TYPEAGENT_FLOW_SCRIPT: step.body,
+        TYPEAGENT_FLOW_PARAMETERS: JSON.stringify(values),
+        TYPEAGENT_FLOW_ALLOWED_COMMANDS: JSON.stringify(allowed),
+    };
+    for (const [name, value] of Object.entries(env)) {
+        if (value.length > MAX_SCRIPT_ENV_LENGTH) {
+            throw new Error(`Script step ${name} exceeds the size limit`);
+        }
+    }
+    return {
+        args: [
+            "-NoProfile",
+            "-NonInteractive",
+            "-OutputFormat",
+            "Text",
+            "-EncodedCommand",
+            Buffer.from(SCRIPT_STEP_HOST, "utf16le").toString("base64"),
+        ],
+        env,
+        timeoutMs: seconds * 1000,
+    };
+}
+
 async function executeScriptStep(
     step: ScriptStepDef,
     resolvedParams: Record<string, unknown>,
@@ -187,26 +342,19 @@ async function executeScriptStep(
     }
 
     try {
+        const launch = prepareScriptStepLaunch(step, resolvedParams);
         const { spawn } = await import("child_process");
-
-        // Inject parameters as PowerShell variable assignments (safe: values are single-quoted and escaped)
-        const paramAssignments = Object.entries(resolvedParams)
-            .map(([k, v]) => `$${k} = '${String(v ?? "").replace(/'/g, "''")}'`)
-            .join("; ");
-        const fullScript = paramAssignments
-            ? `${paramAssignments}; ${step.body}`
-            : step.body;
 
         const result = await new Promise<{
             success: boolean;
             stdout: string;
             stderr: string;
         }>((resolve) => {
-            const child = spawn(
-                "powershell",
-                ["-NoProfile", "-Command", fullScript],
-                { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] },
-            );
+            const child = spawn("powershell", launch.args, {
+                windowsHide: true,
+                stdio: ["ignore", "pipe", "pipe"],
+                env: { ...process.env, ...launch.env },
+            });
 
             let stdout = "";
             let stderr = "";
@@ -225,7 +373,7 @@ async function executeScriptStep(
                     stdout,
                     stderr: `Timed out after ${step.sandbox.maxExecutionTime}s`,
                 });
-            }, step.sandbox.maxExecutionTime * 1000);
+            }, launch.timeoutMs);
 
             child.on("close", (code) => {
                 clearTimeout(timeout);

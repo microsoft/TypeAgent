@@ -76,7 +76,7 @@ See [Common lifecycle](#common-lifecycle) for implementation details
 | Domain                 | OS / filesystem / processes                                | Web page interaction                                         | Cross-agent workflows                                        |
 | Language               | PowerShell                                                 | TypeScript                                                   | TypeScript                                                   |
 | Validation / authority | Exact script/context authorization; current-user OS rights | Static checks and frozen API, not arbitrary-code containment | Static checks and frozen API, not arbitrary-code containment |
-| Execution              | Windows broker and `scriptHost.ps1`                        | Node `new Function()` with `WebFlowBrowserAPI`               | `executeTaskFlowScript()` with `TaskFlowScriptAPI`           |
+| Execution              | Windows broker and `scriptHost.ps1`                        | `node:vm` realm with `WebFlowBrowserAPI` wrappers            | `executeTaskFlowScript()` with `TaskFlowScriptAPI`           |
 | Scope                  | Authorized local invocation                                | Per-site or global                                           | Supported agent combinations                                 |
 | Platform               | Windows                                                    | Browser required                                             | Provider-dependent                                           |
 
@@ -474,20 +474,22 @@ translates to a browser operation via the extension.
   Node.js (TypeAgent server)          Browser (via extension)
   +---------------------------+       +---------------------------+
   | scriptExecutor.mts        |       | Browser extension         |
-  | - Object.freeze(api)      |       |                           |
-  | - Object.freeze(params)   |       |                           |
-  | - new Function(script)    |--RPC->| - DOM operations          |
+  | - separate vm realm       |       |                           |
+  | - JSON-copied API calls   |       |                           |
+  | - JSON-copied params      |--RPC->| - DOM operations          |
   | - "use strict" mode       |       | - page navigation         |
   | - timeout enforcement     |       | - element interaction     |
   |                           |<-RPC--|                           |
   +---------------------------+       +---------------------------+
 ```
 
-The executor supplies `browser` (a frozen API proxy), `params` (a frozen
-parameter object), and `console` (a logging-only stub). It shadows selected
-blocked identifiers with `undefined`. `new Function()` still runs in the host
-JavaScript environment; unshadowed globals remain available. These checks do
-not isolate untrusted code.
+The executor supplies `browser` (wrappers for the API methods), `params` (a
+frozen copy of the parameters), and `console` (a logging-only stub) inside a
+fresh `node:vm` realm. The realm holds no host objects: API arguments leave as
+JSON text and results and errors return as copies. It has no Node globals, and
+string code generation is disabled. The realm shares the host process and
+thread, and Node does not treat `vm` as a security boundary, so use these
+flows only with code you are prepared to run in the server process.
 
 ### Script executor
 
@@ -503,17 +505,13 @@ async function executeWebFlowScript(
 ): Promise<WebFlowResult>;
 ```
 
-1. `Object.freeze()` is applied to the browser API, params, and a
-   logging-only console stub.
-2. A `new Function()` receives `browser`, `params`, `console`, and the
-   blocked-identifier shadow bindings. The invocation has this shape:
-   ```typescript
-   const fn = new Function(
-     ...Object.keys(sandbox),
-     `"use strict"; return (${scriptSource})(browser, params);`,
-   );
-   ```
-3. The function is invoked with the frozen sandbox values as arguments.
+1. A new `node:vm` realm is created with string code generation disabled.
+2. Wrappers for each API method, a copy of `params`, and a logging-only
+   `console` are defined in that realm, and blocked identifiers are defined
+   as `undefined`.
+3. The script runs in the realm as
+   `"use strict"; (script)(browser, params);`. Its synchronous part is
+   stopped after five seconds.
 4. A `Promise.race` limits the wait to 180 seconds by default. It does not
    terminate the script or cancel pending browser operations.
 
@@ -534,9 +532,9 @@ validation with an AST security walker:
 - Blocks dangerous patterns: `new Function()`, dynamic `import()`,
   `with` statements, `__proto__`, `constructor.constructor` chains
 
-Static validation catches specific unsafe constructs. Frozen bindings prevent
-changes to the API object, but neither mechanism contains code that bypasses
-validation. Use these flows only with code you trust to run in the server process.
+Static validation catches specific unsafe constructs. Script code that gets
+past it still runs in the separate realm described above, without host
+objects.
 
 ### Browser API contract
 
@@ -690,8 +688,8 @@ interface TaskFlowScriptResult {
   | taskFlowScriptExecutor    |
   | - validate script         |
   | - transpile TS -> JS      |
-  | - new Function() sandbox  |
-  | - frozen TaskFlowScriptAPI|
+  | - separate vm realm       |
+  | - JSON-copied API calls   |
   | - timeout (300s default)  |
   |                           |
   | TaskFlowScriptAPI         |
@@ -707,12 +705,12 @@ creates a restricted execution environment:
 
 1. **Validation**: Script is checked for blocked identifiers (eval, require, import, etc.)
 2. **Transpilation**: TypeScript script is transpiled to JavaScript
-3. **API bindings**: `new Function()` receives the script API and inputs:
-   - `api`: Frozen TaskFlowScriptAPI instance
-   - `params`: Frozen parameter object
+3. **API bindings**: the script runs in a fresh `node:vm` realm that receives:
+   - `api`: wrappers that copy arguments and results of TaskFlowScriptAPI calls as JSON
+   - `params`: Frozen copy of the parameters
    - `console`: Log-only stub
-4. **Global shadowing**: Selected blocked identifiers are shadowed with `undefined`.
-   This does not remove all host globals.
+4. **Global shadowing**: Blocked identifiers are defined as `undefined`. The
+   realm has no Node globals and string code generation is disabled.
 5. **Execution**: The caller waits for the result or a timeout (300s default).
    A timeout does not stop the script.
 

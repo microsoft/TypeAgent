@@ -4,6 +4,7 @@
 import WebSocket, { WebSocketServer } from "ws";
 import { IncomingMessage, Server } from "node:http";
 import { isAllowedApiOrigin } from "./originPolicy.js";
+import { isAllowedApiHost } from "./hostPolicy.js";
 
 /**
  * Origin gate for the dispatcher WebSocket. A client that completes the
@@ -20,12 +21,20 @@ export class TypeAgentAPIWebSocketServer {
 
     constructor(
         webServer: Server<any, any>,
+        listenHost: string,
         connectCallback: (ws: WebSocket) => void,
         requestExit: (exitCode: number) => void,
     ) {
         this.server = new WebSocketServer({
             server: webServer,
             verifyClient: (info, cb) => {
+                if (!isAllowedApiHost(info.req.headers.host, listenHost)) {
+                    console.warn(
+                        `Rejected WebSocket upgrade for host '${info.req.headers.host}'`,
+                    );
+                    cb(false, 421, "Misdirected Request");
+                    return;
+                }
                 if (isAllowedApiOrigin(info.origin)) {
                     cb(true);
                     return;

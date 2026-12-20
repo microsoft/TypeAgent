@@ -66,8 +66,7 @@
     "chalk": "^5.4.1",
     "debug": "^4.4.0",
     "dotenv": "^16.3.1",
-    "find-config": "^1.0.0",
-    "mongodb": "^6.15.0"
+    "find-config": "^1.0.0"
   },
   "devDependencies": {
     "@types/debug": "^4.1.12",

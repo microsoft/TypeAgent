@@ -221,7 +221,6 @@ export function createSampleConfig(filePath: string): void {
             persistSession: true,
             persistDir: "~/.typeagent",
             metrics: true,
-            dbLogging: false,
             conversationMemory: {
                 requestKnowledgeExtraction: false,
                 actionResultKnowledgeExtraction: false,

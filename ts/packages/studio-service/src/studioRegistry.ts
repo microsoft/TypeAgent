@@ -8,18 +8,20 @@
  * for the protocol and the rationale (the registrar is read-only and the agent
  * doesn't spawn the service, so the agent hosts this tiny registry instead).
  *
- * Threat model: loopback-only + Origin allowlist, matching the rest of the
- * Studio surface. There is no capability token on the registry itself (there is
- * no shared secret to bootstrap one between independently-launched processes) —
- * a same-user local process is trusted, which is the accepted line for the
- * whole "loopback + token" model.
+ * Threat model: loopback-only, and only non-browser clients. Lookups return
+ * the service's capability token, so the registry refuses every upgrade that
+ * carries an `Origin` header: browsers (including VS Code webviews) always
+ * send one, while its real clients, the service and the extension host, use
+ * Node `ws`, which doesn't. There is no capability token on the registry
+ * itself (there is no shared secret to bootstrap one between
+ * independently-launched processes); a same-user local process is trusted,
+ * which is the accepted line for the whole "loopback + token" model.
  */
 
 import { WebSocketServer, WebSocket } from "ws";
 import { AddressInfo } from "node:net";
 import registerDebug from "debug";
 import { createRpc } from "@typeagent/agent-rpc/rpc";
-import { createAgentOriginAllowlist } from "@typeagent/websocket-utils/originAllowlist";
 import { discoverPort } from "@typeagent/agent-server-client/discovery";
 import {
     STUDIO_REGISTRY_ROLE,
@@ -33,9 +35,12 @@ import { createWebSocketRpcChannel } from "./studioServiceServer.js";
 
 const debug = registerDebug("typeagent:studio:registry");
 
-const isAllowedOrigin = createAgentOriginAllowlist({
-    extensionSchemes: ["vscode-webview://"],
-});
+/** True when the upgrade came from a non-browser client (no Origin header). */
+export function isRegistryClientAllowed(
+    origin: string | string[] | undefined,
+): boolean {
+    return origin === undefined || origin === "";
+}
 
 /**
  * Validate an announcement before trusting it: structural sanity, a current
@@ -99,10 +104,8 @@ export class StudioRegistryServer {
                 host: "127.0.0.1",
                 port,
                 verifyClient: (info, cb) => {
-                    const origin = info.req.headers.origin as
-                        | string
-                        | undefined;
-                    if (!isAllowedOrigin(origin)) {
+                    const origin = info.req.headers.origin;
+                    if (!isRegistryClientAllowed(origin)) {
                         debug(
                             `Rejecting registry upgrade from origin ${origin}`,
                         );

@@ -18,12 +18,6 @@ The `telemetry` package is a TypeScript library that provides logging and monito
 
 The `telemetry` package is designed to handle diverse logging and monitoring needs through a modular and extensible architecture. Its primary features include:
 
-- **Database Logging**:
-
-  - `createMongoDBLoggerSink`: Logs events to a MongoDB collection.
-  - `createCosmosDBLoggerSink`: Logs events to an Azure Cosmos DB container.
-  - `createDatabaseLoggerSink`: Dynamically selects between MongoDB and Cosmos DB based on the configured environment variables.
-
 - **Console Logging**:
 
   - `createDebugLoggerSink`: Logs events to the console using the `debug` library.
@@ -42,9 +36,6 @@ These features allow the `telemetry` package to support a wide range of use case
 
 To use the `telemetry` package, you need to configure the following environment variables:
 
-- `COSMOSDB_CONNECTION_STRING`: The connection string for Azure Cosmos DB. This is required if you plan to use the `createCosmosDBLoggerSink` or `createDatabaseLoggerSink` with Cosmos DB as the backend.
-- `MONGODB_CONNECTION_STRING`: The connection string for MongoDB. This is required if you plan to use the `createMongoDBLoggerSink` or `createDatabaseLoggerSink` with MongoDB as the backend.
-
 These environment variables can be set in your shell or in a `.env` file located at the root of the project. For detailed instructions on obtaining these values, refer to the hand-written README.
 
 ## Key Files
@@ -53,9 +44,6 @@ The `telemetry` package is organized into several key files, each responsible fo
 
 - [indexNode.ts](./src/indexNode.ts): The main entry point of the package, exporting all logger sinks, utilities, and core components.
 - [logger/logger.ts](./src/logger/logger.ts): Defines the core logging interfaces and classes, such as `Logger`, `LoggerSink`, `ChildLogger`, and `MultiSinkLogger`.
-- [logger/cosmosDBLoggerSink.ts](./src/logger/cosmosDBLoggerSink.ts): Implements the `CosmosDBLoggerSink`, which logs events to an Azure Cosmos DB container.
-- [logger/mongoLoggerSink.ts](./src/logger/mongoLoggerSink.ts): Implements the `MongoDBLoggerSink`, which logs events to a MongoDB collection.
-- [logger/databaseLoggerSink.ts](./src/logger/databaseLoggerSink.ts): Implements the `DatabaseLoggerSink`, which dynamically selects between MongoDB and Cosmos DB based on the configured environment variables.
 - [logger/debugLoggerSink.ts](./src/logger/debugLoggerSink.ts): Implements the `DebugLoggerSink`, which logs events to the console using the `debug` library.
 - [logger/promptLogger.ts](./src/logger/promptLogger.ts): Implements the `PromptLogger`, a specialized logger for capturing and logging LLM prompts.
 - [profiler/profileLogger.ts](./src/profiler/profileLogger.ts): Implements the `ProfileLogger`, which captures and logs profiling data for performance analysis.
@@ -96,7 +84,7 @@ The `telemetry` package is designed to be extensible, allowing contributors to a
 
 1. **Locate the Relevant File**:
 
-   - Identify the file corresponding to the logger sink you want to modify (e.g., [cosmosDBLoggerSink.ts](./src/logger/cosmosDBLoggerSink.ts) for the Cosmos DB logger).
+   - Identify the file corresponding to the logger sink you want to modify.
 
 2. **Make Your Changes**:
 
@@ -134,7 +122,7 @@ Workspace:
 
 - [@typeagent/common-utils](../../packages/utils/commonUtils/README.md)
 
-External: `chalk`, `debug`, `dotenv`, `find-config`, `mongodb`
+External: `chalk`, `debug`, `dotenv`, `find-config`
 
 ### Used by
 
@@ -152,14 +140,11 @@ External: `chalk`, `debug`, `dotenv`, `find-config`, `mongodb`
 
 ### Files of interest
 
-`./src/indexNode.ts`, `./src/logger/cosmosDBLoggerSink.ts`, `./src/logger/databaseLoggerSink.ts`, …and 9 more under `./src/`.
+`./src/indexNode.ts`, `./src/logger/debugLoggerSink.ts`, `./src/logger/promptLogger.ts`.
 
 ### Environment variables
 
 _2 environment variables referenced from `./src/` (set in `ts/.env` or your shell). See the `## Setup` section above for guidance on obtaining each value._
-
-- `COSMOSDB_CONNECTION_STRING`
-- `MONGODB_CONNECTION_STRING`
 
 ---
 

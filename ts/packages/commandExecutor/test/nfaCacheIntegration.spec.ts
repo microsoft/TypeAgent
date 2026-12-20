@@ -63,7 +63,6 @@ function createNFAConfig() {
             persistSession: true,
             persistDir: "~/.typeagent",
             metrics: true,
-            dbLogging: false,
         },
     };
 

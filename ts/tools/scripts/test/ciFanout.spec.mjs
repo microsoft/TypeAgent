@@ -259,7 +259,7 @@ test("credential-shaped compiled outputs and empty discovery are rejected", () =
 
 function reports() {
     return ["linux", "win32", "darwin"].flatMap((platform) =>
-        ["v24.22.1", "v26.12.1"].flatMap((node) => {
+        ["v24.22.1", "v26.14.0"].flatMap((node) => {
             const expectedTests = [1, 2, 3, 4].map(
                 (number) => `test-${number}`,
             );
@@ -293,7 +293,7 @@ test("qualification checks complete shard inventories and assertion outcomes", (
 });
 
 test("CI qualification pins Node 24 and 26 independently of declared Node 22 support", () => {
-    assert.deepEqual(fanoutNodes(), ["v24.22.1", "v26.12.1"]);
+    assert.deepEqual(fanoutNodes(), ["v24.22.1", "v26.14.0"]);
 });
 
 test("the production collector CLI writes summaries without retired control dependencies", () => {
@@ -566,7 +566,7 @@ test("production CI uses Node 24/26 and four shards without rollout selectors", 
         main.jobs.build_ts.strategy.matrix,
         experiment.jobs.targets.strategy.matrix,
     ]) {
-        assert.deepEqual(matrix.version, ["24.22.1", "26.12.1"]);
+        assert.deepEqual(matrix.version, ["24.22.1", "26.14.0"]);
         assert.deepEqual(
             matrix.version,
             fanoutNodes().map((node) => node.slice(1)),
@@ -636,7 +636,7 @@ test("every trigger uses sharding and scheduled runs select full macOS coverage"
         );
         assert.deepEqual(main.jobs.build_ts.strategy.matrix.version, [
             "24.22.1",
-            "26.12.1",
+            "26.14.0",
         ]);
         assert.deepEqual(
             matrixValue(main.jobs.build_ts.strategy.matrix.os, inputs, github),
@@ -832,7 +832,7 @@ test("test runners install native dependencies but never rebuild shared product 
         target.jobs.build.steps.find((step) =>
             step.name?.startsWith("Build memory service"),
         ).run,
-        'npm exec --no -- fluid-build "^@typeagent/memory-client$" -t build --dep',
+        'pnpm exec fluid-build "^@typeagent/memory-client$" -t build --dep',
     );
     assert.deepEqual(
         experiment.jobs.targets.strategy.matrix.version,

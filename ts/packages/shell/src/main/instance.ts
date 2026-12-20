@@ -635,7 +635,6 @@ async function initializeDispatcher(
                     persistSession: true,
                     storageProvider: getFsStorageProvider(),
                     metrics: true,
-                    dblogging: true,
                     traceId: getTraceId(),
                     telemetry: {
                         structuredLogs,

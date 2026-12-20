@@ -39,7 +39,11 @@ describe("api web server", () => {
         };
 
         // A no-op action handler is sufficient; these checks don't post actions.
-        server = new TypeAgentAPIWebServer(config, () => undefined);
+        server = new TypeAgentAPIWebServer(
+            config,
+            () => undefined,
+            "test-action-token",
+        );
 
         // Bind an ephemeral loopback port instead of calling start(), which
         // uses the configured port (and the secure 3443) and would conflict.

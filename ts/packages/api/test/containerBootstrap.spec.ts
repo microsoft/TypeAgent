@@ -399,8 +399,9 @@ describe("hosted API container bootstrap", () => {
         const unsupportedStorage: Config = {
             ...config,
             storage: {
-                database: {
-                    cosmosDbConnectionString: "unsupported-connection",
+                azure: {
+                    account: "unsupported-account",
+                    container: "sessions",
                 },
             },
         };

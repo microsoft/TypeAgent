@@ -603,6 +603,91 @@ for (const source of ["az-blob", "feed", "anon-blob"]) {
     );
 }
 
+const nodeResolver = path.join(
+    repo,
+    "ts",
+    "tools",
+    "installers",
+    "wix",
+    "resolve-node.ps1",
+);
+
+test(
+    "MSI rejects privileged tool discovery and never probes a PATH-only candidate",
+    { skip: !windows },
+    (t) => {
+        const { dir } = fixture(t);
+        runPowerShell(`
+        . ${quote(nodeResolver)}
+        function Test-PrivilegedInstallerIdentity { $true }
+        function Update-PathFromRegistry { throw 'User PATH was accessed' }
+        try { Resolve-NodeExe; throw 'Privileged discovery succeeded' }
+        catch { if ($_.Exception.Message -notlike '*without elevation*') { throw } }
+
+        function Test-PrivilegedInstallerIdentity { $false }
+        function Update-PathFromRegistry {}
+        $root = ${quote(dir)}
+        $env:FNM_DIR = Join-Path $root 'fnm'
+        $known = Join-Path $env:FNM_DIR 'aliases\\default\\installation'
+        New-Item -ItemType Directory -Path $known -Force | Out-Null
+        $expected = Join-Path $known 'node.exe'
+        Set-Content -LiteralPath $expected -Value 'non-executable fixture'
+        Set-Content -LiteralPath (Join-Path $root 'node.exe') -Value 'non-executable fixture'
+        $env:PATH = "$root;$known"
+        function Test-SupportedNode([string]$candidate) {
+            if ($candidate -ne $expected) { throw "Unexpected candidate: $candidate" }
+            return $true
+        }
+        if ((Resolve-NodeExe) -ne $expected) { throw 'Configured version manager was not selected' }
+    `);
+    },
+);
+
+test(
+    "MSI only accepts a supported Node executable with a valid OpenJS signature",
+    { skip: !windows },
+    () => {
+        runPowerShell(`
+        . ${quote(nodeResolver)}
+        $exe = ${quote(process.execPath)}
+        $certificate = [pscustomobject]@{ Publisher = 'Other publisher' }
+        $certificate | Add-Member ScriptMethod GetNameInfo { param($kind,$issuer) $this.Publisher }
+        function Get-AuthenticodeSignature { @{ Status = $status; SignerCertificate = $certificate } }
+        $status = 'Valid'
+        if (Test-SupportedNode $exe) { throw 'Unexpected publisher accepted' }
+        $certificate.Publisher = 'OpenJS Foundation'
+        $status = 'NotSigned'
+        if (Test-SupportedNode $exe) { throw 'Unsigned runtime accepted' }
+        $status = 'Valid'
+        if (-not (Test-SupportedNode $exe)) { throw 'Supported, signed runtime rejected' }
+    `);
+    },
+);
+
+test(
+    "MSI prerequisite setup stops before looking for other CLIs when no trusted Node is available",
+    { skip: !windows },
+    (t) => {
+        const { dir } = fixture(t);
+        const prereqs = "install-prereqs.ps1";
+        const log = path.join(dir, "prereqs.log");
+        writeFileSync(
+            path.join(dir, "resolve-node.ps1"),
+            `function Resolve-TypeAgentUserDataDir { ${quote(dir)} }\nfunction Resolve-NodeExe { $null }\n`,
+        );
+        runPowerShell(
+            `
+            Copy-Item -LiteralPath ${quote(path.join(path.dirname(nodeResolver), prereqs))} -Destination ${quote(dir)}
+            $env:PATH = ''
+            & ${quote(path.join(dir, prereqs))} -PluginInstallDir ${quote(dir)} -LogPath ${quote(log)}
+            exit $LASTEXITCODE
+        `,
+            1,
+        );
+        assert.match(readFileSync(log, "utf8"), /Skipping CLI setup/);
+    },
+);
+
 test(
     "legacy launcher validates before per-user install and never changes trust or uninstalls",
     { skip: !windows },

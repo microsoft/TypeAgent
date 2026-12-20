@@ -178,12 +178,22 @@ replayed packets/nodes with exact latest-output parity. It measures host
 capture/curation work only, not continuous-ingestion drain, model latency,
 foreground p95 or semantic quality.
 
+The synthetic work fixture uses the default `output-contract` policy with
+intentionally original-shape deferred responses, exercising restricted-output
+fallback and its bounded deferral rechecks. Exact regression expectations are 11 attempts for
+the full 55-node input, five for an appended tail with packet replay, and zero
+for unchanged whole-input reuse. Each arm records its actual recipe. These
+protocol counts replace the original-policy six/two expectations; they are not
+model latency or semantic-quality measurements.
+
 Run measurement commands sequentially without competing builds or tests. Outputs
 are exclusive new files. Batch `--members` accepts 1-512 and splits imports into
 requests of at most 50 members; `--group-size` uses the existing product commit
 policy and accepts 1-100. The fake-index workload asserts actual provider batches,
 copies, manifest publications and final source content, and observes first-member
-readiness with 5 ms polling. Neither switch changes a product default.
+readiness with 5 ms polling. Groups can contain fewer members when the admission
+wait expires, so actual commit counts can exceed the minimum. Neither switch
+changes a product default.
 
 First-member responsiveness must be evaluated separately from total batch time.
 The initial eight-member screen reduced copies/publications from four to one,

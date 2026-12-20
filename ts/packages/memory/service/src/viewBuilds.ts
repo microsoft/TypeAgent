@@ -34,9 +34,11 @@ import {
     prepareWikiContribution,
     validateSupport,
     ViewSupportRejection,
+    validateOrRepairInformationalOutput,
 } from "./viewSynthesis.js";
 import { redactRunbookText } from "./runbookRedaction.js";
 import { informationalPipeline } from "./informationalView.js";
+import { incompletePreservation } from "./viewSupport.js";
 import { generateTopicTarget, type TopicBuildOwner } from "./topicBuilds.js";
 import { createTopicSnapshot, type TopicGenerator } from "./topicGeneration.js";
 import { resolveTopicBuildTimeout } from "./viewBuildValidation.js";
@@ -116,6 +118,13 @@ export interface ViewBuildOwner extends TopicBuildOwner {
     canPrepareWikiAssessment?(input: ViewBuildSnapshot): Promise<boolean>;
     wikiPages?(input: ViewBuildSnapshot): Promise<WikiPagePurposeContext[]>;
     recordWikiAssessment?(
+        job: ViewBuildJob,
+        result: ViewBuildTargetResult,
+        assessment: WikiSubjectAssessment,
+        pages: WikiPagePurposeContext[],
+        signal: AbortSignal,
+    ): Promise<void>;
+    resolveWikiAmbiguity?(
         job: ViewBuildJob,
         result: ViewBuildTargetResult,
         assessment: WikiSubjectAssessment,
@@ -714,24 +723,16 @@ export class ViewBuildRunner {
                 );
                 candidate = verified.candidate;
                 output = verified.output;
-                const support = informational
-                    ? undefined
-                    : await abortable(
-                          this.adapter.validate(
-                              result.snapshot,
-                              output,
-                              signal,
-                          ),
-                          signal,
-                      );
-                if (support) {
-                    validateSupport(output, support);
-                    proof = publicationProof(
-                        result.snapshot.fingerprint,
-                        output,
-                        support,
-                    );
-                }
+                const factual = await this.verifyFactualOutput(
+                    result.snapshot,
+                    candidate,
+                    output,
+                    current,
+                    signal,
+                );
+                candidate = factual.candidate;
+                output = factual.output;
+                proof = factual.proof;
             }
             validation = false;
             signal.throwIfAborted();
@@ -935,6 +936,56 @@ export class ViewBuildRunner {
         return true;
     }
 
+    private async verifyFactualOutput(
+        input: ViewBuildSnapshot,
+        candidate: ViewSynthesisOutput,
+        output: ViewSynthesisOutput,
+        current: Parameters<typeof mergeEditorialView>[0],
+        signal: AbortSignal,
+    ) {
+        const { prepared, support } = await abortable(
+            validateOrRepairInformationalOutput(
+                this.adapter,
+                input,
+                { candidate, output },
+                async (candidate) => {
+                    const repaired = await prepareWikiContribution(
+                        this.adapter,
+                        input,
+                        candidate,
+                        (value) =>
+                            mergeEditorialView(current, value, input.inputs),
+                        signal,
+                    );
+                    if (repaired.conflicts.length)
+                        throw new Error(
+                            "Informational repair introduced protected-edit conflicts",
+                        );
+                    validateConstructedGuide(input, repaired.output);
+                    await this.verifyEditorialUpdate(
+                        input,
+                        repaired.output,
+                        signal,
+                    );
+                    return {
+                        candidate: repaired.candidate,
+                        output: repaired.output,
+                    };
+                },
+                signal,
+            ),
+            signal,
+        );
+        return {
+            ...prepared,
+            proof: publicationProof(
+                input.fingerprint,
+                prepared.output,
+                support,
+            ),
+        };
+    }
+
     private async validateOrRepairAnswers(
         input: ViewBuildSnapshot,
         candidate: ViewSynthesisOutput,
@@ -989,6 +1040,7 @@ export class ViewBuildRunner {
     ): Promise<void> {
         if (
             conflicts.length ||
+            result.state === "conflicted" ||
             result.snapshot.pipeline !== "informational-wiki-v1"
         )
             return;
@@ -1001,7 +1053,12 @@ export class ViewBuildRunner {
         signal: AbortSignal,
         forceCheck = false,
     ): Promise<void> {
-        if (!forceCheck && !requiresEditorialCheck(input, output)) return;
+        if (
+            !forceCheck &&
+            !requiresEditorialCheck(input, output) &&
+            !(output.content.kind === "wiki" && this.adapter.checkEditorial)
+        )
+            return;
         if (!this.adapter.checkEditorial)
             throw new Error(
                 "Informational build requires an actual-output factual checker",
@@ -1014,6 +1071,15 @@ export class ViewBuildRunner {
         );
         assertEditorialDiagnostics(assessment, input, output);
         assertEditorialAssessment(assessment);
+        if (assessment.quality) {
+            if (assessment.quality.status === "uncertain")
+                throw new Error("Uncertain Wiki support requires review");
+            if (
+                !output.quality ||
+                assessment.quality.confidence < output.quality.confidence
+            )
+                output.quality = assessment.quality;
+        }
     }
 
     private async verifyOrRepairEditorial(
@@ -1152,6 +1218,20 @@ export class ViewBuildRunner {
             );
         }
         const { assessment, pages } = value;
+        if (assessment.disposition === "ambiguous") {
+            if (!this.owner.resolveWikiAmbiguity)
+                throw new Error(
+                    "Wiki ambiguity requires durable review handling",
+                );
+            await this.owner.resolveWikiAmbiguity(
+                job,
+                result,
+                assessment,
+                pages,
+                signal,
+            );
+            return true;
+        }
         if (assessment.disposition === "contribute") {
             if (!this.owner.contributeWikiSubject)
                 throw new Error(
@@ -1173,8 +1253,7 @@ export class ViewBuildRunner {
         }
         return (
             assessment.disposition === "covered" ||
-            assessment.disposition === "defer" ||
-            assessment.disposition === "ambiguous"
+            assessment.disposition === "defer"
         );
     }
 
@@ -1482,10 +1561,17 @@ export class ViewBuildRunner {
                     "skipped",
                 ].includes(result.state),
             ).length;
+            const retainedPartial = current.results.some(
+                (result) =>
+                    result.state === "conflicted" &&
+                    (incompletePreservation(result.quality) ||
+                        result.wikiConsolidation?.stage === "needsReview" ||
+                        result.wikiAmbiguityReviewId),
+            );
             current.state =
                 saved === current.results.length
                     ? "complete"
-                    : saved
+                    : saved || retainedPartial
                       ? "partial"
                       : signal.aborted
                         ? "cancelled"

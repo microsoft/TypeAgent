@@ -93,7 +93,7 @@ require_cmd() {
 }
 
 node_is_supported() {
-  node -e "const [major, minor, patch] = process.versions.node.split('.').map(Number); const minimum = {22: [23, 4], 24: [22, 1], 26: [12, 1]}[major]; process.exit(/^\d+\.\d+\.\d+$/.test(process.versions.node) && minimum && (minor > minimum[0] || (minor === minimum[0] && patch >= minimum[1])) ? 0 : 1);"
+  node -e "const [major, minor, patch] = process.versions.node.split('.').map(Number); const minimum = {22: [23, 4], 24: [22, 1], 26: [14, 0]}[major]; process.exit(/^\d+\.\d+\.\d+$/.test(process.versions.node) && minimum && (minor > minimum[0] || (minor === minimum[0] && patch >= minimum[1])) ? 0 : 1);"
 }
 
 resolve_latest_upack_version() {
@@ -216,7 +216,7 @@ PLUGIN_REGISTER_LOG="${XDG_STATE_HOME:-$HOME/.local/state}/typeagent/register-pl
 
 require_cmd node
 if ! node_is_supported; then
-  fail "Node.js 22.23.4+, 24.22.1+, or 26.12.1+ required; found $(node --version)"
+  fail "Node.js 22.23.4+, 24.22.1+, or 26.14.0+ required; found $(node --version)"
 fi
 
 require_cmd az

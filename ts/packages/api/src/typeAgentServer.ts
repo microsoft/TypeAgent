@@ -1,7 +1,8 @@
 // Copyright (c) Microsoft Corporation and Henry Lucco.
 // Licensed under the MIT License.
 
-import { getUserDataDir } from "agent-dispatcher/helpers/data";
+import { getInstanceDir, getUserDataDir } from "agent-dispatcher/helpers/data";
+import { ACTION_TOKEN_ENV, resolveActionToken } from "./actionToken.js";
 import { readFileSync } from "node:fs";
 import {
     setAzureCredentialFactory,
@@ -102,13 +103,18 @@ export class TypeAgentServer {
         );
         debug("Web Dispatcher created.");
 
+        const actionToken = resolveActionToken(getInstanceDir());
+        if (actionToken.source === "generated") {
+            console.log(
+                `/action/ bearer token written to ${actionToken.filePath} (set ${ACTION_TOKEN_ENV} to use a fixed token)`,
+            );
+        }
+
         // web server
         this.webServer = new TypeAgentAPIWebServer(
             this.config,
-            (action: any) => {
-                // a client passed in an action to perform
-                this.webDispatcher?.handleAction(action);
-            },
+            (action: any) => this.webDispatcher?.handleAction(action),
+            actionToken.token,
         );
         this.webServer.start();
         debug("TypeAgent Web Server created.");
@@ -116,6 +122,7 @@ export class TypeAgentServer {
         // websocket server
         this.webSocketServer = new TypeAgentAPIWebSocketServer(
             this.webServer.server,
+            this.webServer.listenHost,
             this.webDispatcher.connect,
             this.requestExit,
         );

@@ -142,7 +142,6 @@ const dispatcher = await createDispatcher("onboarding-test-runner", {
     persistDir: tmpDir,
     storageProvider: getFsStorageProvider(),
     clientIO,
-    dblogging: false,
 });
 
 console.log("Running tests...");

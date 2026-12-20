@@ -12,12 +12,8 @@ import {
     LoggerSink,
     MultiSinkLogger,
     createDebugLoggerSink,
-    createDatabaseLoggerSink,
-    CosmosContainerClientFactory,
-    CosmosPartitionKeyBuilderFactory,
     PromptLogger,
     createPromptLogger,
-    PromptLoggerOptions,
 } from "@typeagent/telemetry";
 import { DevTrace } from "./devTrace.js";
 import { AgentCache } from "@typeagent/agent-cache";
@@ -133,9 +129,6 @@ import {
     registerBuiltInEntities,
 } from "@typeagent/action-grammar";
 import fs from "node:fs";
-import { CosmosClient, PartitionKeyBuilder } from "@azure/cosmos";
-import { CosmosPartitionKeyBuilder } from "@typeagent/telemetry";
-import { DefaultAzureCredential } from "@azure/identity";
 import { DisplayLog } from "../displayLog.js";
 import { RequestQueue } from "../queue/requestQueue.js";
 import type { QueueExecutionContext } from "../queue/requestQueue.js";
@@ -394,7 +387,6 @@ export type CommandHandlerContext = {
     // Enabled with `@config dev on --confirm`; reset on restart.
     confirmActions?: boolean;
     explanationAsynchronousMode: boolean;
-    dblogging: boolean;
     clientIO: ClientIO;
     collectCommandResult: boolean;
 
@@ -575,7 +567,6 @@ async function getAgentCache(
  * Logging options:
  * - metrics: whether to enable collection of timing metrics. Default is false.
  * - collectCommandResult: whether to collect command result in the return for `processCommand`. Default is false.
- * - dblogging: whether to enable database telemetry logging. Default is true; pass false to opt out.
  * - traceId: An optional trace ID to use for logging identification.
  * - telemetry: OpenTelemetry request-span integration options.
  */
@@ -619,7 +610,6 @@ export type DispatcherOptions = DeepPartialUndefined<DispatcherConfig> & {
     // Logging options
     metrics?: boolean; // default to false
     collectCommandResult?: boolean; // default to false
-    dblogging?: boolean; // default to true
     traceId?: string; // optional additional for logging identification
     telemetry?: {
         /**
@@ -728,81 +718,8 @@ async function getSession(
     return session;
 }
 
-function getCosmosFactories(): PromptLoggerOptions {
-    const cosmosConnectionString = process.env["COSMOSDB_CONNECTION_STRING"];
-    let cosmosContainerFactory: CosmosContainerClientFactory | undefined;
-    let cosmosPartitionKeyBuilderFactory:
-        | CosmosPartitionKeyBuilderFactory
-        | undefined;
-
-    if (cosmosConnectionString && cosmosConnectionString !== "") {
-        cosmosContainerFactory = async (endpoint, dbName, containerName) => {
-            const client = new CosmosClient({
-                endpoint,
-                aadCredentials: new DefaultAzureCredential(),
-            });
-            const container = client.database(dbName).container(containerName);
-            return {
-                executeBulkOperations: (ops) =>
-                    container.items.executeBulkOperations(ops as any),
-            };
-        };
-
-        cosmosPartitionKeyBuilderFactory = () =>
-            new PartitionKeyBuilder() as unknown as CosmosPartitionKeyBuilder;
-    }
-
-    const result: PromptLoggerOptions = {};
-    if (cosmosContainerFactory !== undefined) {
-        result.cosmosContainerFactory = cosmosContainerFactory;
-    }
-    if (cosmosPartitionKeyBuilderFactory !== undefined) {
-        result.cosmosPartitionKeyBuilderFactory =
-            cosmosPartitionKeyBuilderFactory;
-    }
-    return result;
-}
-
-function getLoggerSink(
-    isDbEnabled: () => boolean,
-    clientIO: ClientIO,
-    structuredLogs: boolean,
-) {
-    const debugLoggerSink = createDebugLoggerSink();
-    let dbLoggerSink: LoggerSink | undefined;
-
-    try {
-        const { cosmosContainerFactory, cosmosPartitionKeyBuilderFactory } =
-            getCosmosFactories();
-
-        dbLoggerSink = createDatabaseLoggerSink({
-            dbName: "telemetrydb",
-            collectionName: "dispatcherlogs",
-            isEnabled: isDbEnabled,
-            onErrorDisable: (e: string) => {
-                clientIO.notify(
-                    undefined,
-                    AppAgentEvent.Warning,
-                    e,
-                    DispatcherName,
-                );
-            },
-            cosmosContainerFactory: cosmosContainerFactory,
-            cosmosPartitionKeyBuilderFactory: cosmosPartitionKeyBuilderFactory,
-        });
-    } catch (e) {
-        clientIO.notify(
-            undefined,
-            AppAgentEvent.Warning,
-            `DB logging disabled. ${e}`,
-            DispatcherName,
-        );
-    }
-
-    const sinks =
-        dbLoggerSink === undefined
-            ? [debugLoggerSink]
-            : [debugLoggerSink, dbLoggerSink];
+function getLoggerSink(structuredLogs: boolean) {
+    const sinks: LoggerSink[] = [createDebugLoggerSink()];
     if (structuredLogs) {
         sinks.push(createDispatcherOtelLoggerSink());
     }
@@ -1254,8 +1171,6 @@ export async function initializeCommandHandlerContext(
         debug(`Session directory: ${sessionDirPath}`);
         const clientIO = options?.clientIO ?? nullClientIO;
         const loggerSink = getLoggerSink(
-            () => context.dblogging,
-            clientIO,
             options?.telemetry?.structuredLogs === true,
         );
         const activationId = randomUUID();
@@ -1284,7 +1199,7 @@ export async function initializeCommandHandlerContext(
             options?.agentInitOptions,
         );
         const constructionProvider = options?.constructionProvider;
-        const promptLogger = createPromptLogger(getCosmosFactories());
+        const promptLogger = createPromptLogger();
         // Developer-mode capture: mirror every complete translation prompt into
         // the dev trace so a translation can be inspected/reconstructed later.
         const devTrace = new DevTrace(() => ({
@@ -1315,7 +1230,6 @@ export async function initializeCommandHandlerContext(
             embeddingCacheDir,
             storageProvider,
             explanationAsynchronousMode,
-            dblogging: options?.dblogging ?? true,
             developerMode: options?.developerMode ?? false,
             confirmActions: false,
             clientIO,

@@ -44,6 +44,7 @@
     "test:views:client": "jest --runInBand --testMatch \"**/views/client/**/*.test.ts\"",
     "test:views:derived-browser": "node --test test/derivedViewBrowser.test.mjs",
     "test:views:gateway": "node --test test/viewGateway.test.mjs test/viewDraftGateway.test.mjs test/viewLifecycle.test.mjs test/memoryHub.test.mjs test/memoryHubQuery.test.mjs test/memoryHubGraph.test.mjs test/memoryHubScopedKnowledge.test.mjs test/memoryHubSourceDependencies.test.mjs test/memoryHubCapture.test.mjs test/browserCaptureRpc.test.mjs test/memoryHubRunbookImports.test.mjs test/memoryHubWebAnalytics.test.mjs test/schemaQuestionRpc.test.mjs test/knowledgeRpc.test.mjs",
+    "test:views:wiki-review-browser": "node --test test/wikiAmbiguityBrowser.spec.mjs",
     "tsc:agent": "tsc -p src/agent/tsconfig.json",
     "tsc:puppeteer": "tsc -p src/puppeteer/tsconfig.json",
     "tsc:views:client:typecheck": "tsc -p src/views/client/pdf/tsconfig.json && tsc -p src/views/client/library/tsconfig.json",
@@ -122,7 +123,7 @@
     "ws": "^8.21.3",
     "xss": "^1.0.15",
     "yaml": "^2.8.3",
-    "zod": "^4.1.13"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@fluidframework/build-tools": "^0.57.0",

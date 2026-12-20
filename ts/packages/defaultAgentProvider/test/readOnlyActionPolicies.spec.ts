@@ -212,7 +212,6 @@ describe("built-in read-only action policies", () => {
             translation: { enabled: false },
             explainer: { enabled: false },
             cache: { enabled: false },
-            dblogging: false,
             conversationMemorySettings: {
                 requestKnowledgeExtraction: false,
                 actionResultEntityStorage: false,

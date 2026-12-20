@@ -423,7 +423,6 @@ async function main() {
                 persistSession: true,
                 storageProvider: getFsStorageProvider(),
                 metrics: true,
-                dblogging: true,
                 developerMode,
                 traceId,
                 telemetry: {
