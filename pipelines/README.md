@@ -40,6 +40,14 @@ definition (or in a linked variable group):
 | `azureSubscription`         | Azure Resource Manager service connection (Workload Identity Federation) |
 | `azureStorageAccountName`   | Azure Blob Storage account for shell/MSI uploads                         |
 | `azureStorageContainerName` | Container name within the storage account                                |
+| `SigningAgentPool`          | Managed pool authorized for the Windows shell and MSI signing jobs       |
+| `SigningWindowsImage`       | Windows image alias with the Windows SDK, SignTool and WiX support       |
+
+Set both signing variables in Azure DevOps with queue-time overrides disabled.
+Authorize the publishing pipeline individually on the pool. The pool must be
+able to reach the signing vault. The certificate tasks use the Azure CLI
+service connection, not the agent's identity. Verify both signing jobs on an
+actual publishing run before restricting the vault's network access.
 
 ### Smoke and live test agents
 

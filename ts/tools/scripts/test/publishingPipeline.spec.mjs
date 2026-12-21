@@ -49,6 +49,34 @@ test("publishing selects CPU-only ONNX installation for every job", () => {
     assert.equal(workspace.allowBuilds["onnxruntime-node"], true);
 });
 
+test("Windows signing jobs use the managed image and the service connection for certificate access", () => {
+    const jobs = pipeline.stages.flatMap((stage) => stage.jobs);
+    for (const [name, tasks] of [
+        ["build_shell", ["Sign, package and verify Windows shell"]],
+        [
+            "build_sign_publish_msi",
+            ["Pull dev certificate from Key Vault", "Sign MSI"],
+        ],
+    ]) {
+        const job = jobs.find((job) => job.job === name);
+        assert.deepEqual(job.pool, {
+            name: "$(SigningAgentPool)",
+            demands: ["ImageOverride -equals $(SigningWindowsImage)"],
+        });
+        for (const displayName of tasks) {
+            const step = job.steps.find(
+                (step) => step.displayName === displayName,
+            );
+            assert.equal(step?.task, "AzureCLI@2", displayName);
+            assert.equal(
+                step.env?.AZURE_TOKEN_CREDENTIALS,
+                "AzureCliCredential",
+                displayName,
+            );
+        }
+    }
+});
+
 test("publishing uses the standard Node heap budget and CI test settings", () => {
     const variables = Object.fromEntries(
         pipeline.variables.map(({ name, value }) => [name, value]),
