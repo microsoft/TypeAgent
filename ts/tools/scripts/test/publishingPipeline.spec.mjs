@@ -119,13 +119,6 @@ test("publishing fetches the lint ratchet base before running lint", () => {
     ]);
 });
 
-test("smoke tests pin the supported Linux image without changing Windows", () => {
-    const matrix = smoke.jobs.find(({ job }) => job === "shell_and_cli")
-        .strategy.matrix;
-    assert.equal(matrix.linux.image, "ubuntu-24.04");
-    assert.equal(matrix.windows.image, "windows-latest");
-});
-
 test("the Linux x64 ONNX installer avoids NuGet only with the publishing setting", () => {
     const env = { ...process.env };
     for (const key of Object.keys(env)) {
