@@ -64,6 +64,12 @@ peerDependencyRules:
     - eslint
     - zod
 
+packageExtensions:
+  # This release publishes Express 5 declarations but lists their types only as a dev dependency.
+  "express-rate-limit@8.7.5":
+    dependencies:
+      "@types/express": "5.0.6"
+
 allowedDeprecatedVersions:
   "@cliqz/adblocker": "*"
   "@cliqz/adblocker-content": "*"
