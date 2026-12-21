@@ -364,7 +364,9 @@ stages:
       - job: build_shell
         displayName: "Build shell installer"
         pool:
-          vmImage: windows-latest
+          name: $(SigningAgentPool)
+          demands:
+            - ImageOverride -equals $(SigningWindowsImage)
         steps:
           - template: include-prepare-repo.yml
             parameters:
@@ -399,6 +401,7 @@ stages:
               scriptPath: $(buildDirectory)/tools/scripts/package-signed-shell.ps1
               workingDirectory: $(buildDirectory)
             env:
+              AZURE_TOKEN_CREDENTIALS: AzureCliCredential
               ELECTRON_BUILDER_CHANNEL: $(resolvedChannel)
 
           # Backward-compat: copy windows x64 channel file to default name.
@@ -968,7 +971,9 @@ stages:
         displayName: "Build, sign & publish MSI"
         condition: eq('${{ parameters.publishMsi }}', 'true')
         pool:
-          vmImage: windows-latest
+          name: $(SigningAgentPool)
+          demands:
+            - ImageOverride -equals $(SigningWindowsImage)
         variables:
           msiRid: win32-x64
           MSI_BUILD_DIR: $(stagingDir)/msi
@@ -1067,6 +1072,8 @@ stages:
           # Pull signing certificate from Key Vault.
           - task: AzureCLI@2
             displayName: "Pull dev certificate from Key Vault"
+            env:
+              AZURE_TOKEN_CREDENTIALS: AzureCliCredential
             inputs:
               azureSubscription: $(azureSubscription)
               scriptType: pscore
@@ -1119,6 +1126,8 @@ stages:
           # Sign the MSI.
           - task: AzureCLI@2
             displayName: "Sign MSI"
+            env:
+              AZURE_TOKEN_CREDENTIALS: AzureCliCredential
             inputs:
               azureSubscription: $(azureSubscription)
               scriptType: pscore
