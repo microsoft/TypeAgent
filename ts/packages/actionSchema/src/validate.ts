@@ -9,6 +9,8 @@ import {
     ActionSchemaTypeDefinition,
 } from "./type.js";
 
+const plainDecimal = /^-?(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$/;
+
 function errorName(name: string) {
     return name === "" ? "Input" : `Field '${name}'`;
 }
@@ -153,12 +155,21 @@ export function validateSchema(
             if (typeof actual !== expected.type) {
                 if (coerce && typeof actual === "string") {
                     switch (expected.type) {
-                        case "number":
-                            const num = parseInt(actual);
-                            if (num.toString() === actual) {
+                        case "number": {
+                            // Accept only plain decimals without leading or
+                            // trailing zeros, so "0.5", "-3" and "0.0000001"
+                            // coerce but "1e3", "1e-7", " 1", "1.50", "-0"
+                            // and "NaN" do not, nor a number too large to be finite.
+                            const num = Number(actual);
+                            if (
+                                plainDecimal.test(actual) &&
+                                actual !== "-0" &&
+                                Number.isFinite(num)
+                            ) {
                                 return num;
                             }
                             break;
+                        }
                         case "boolean":
                             if (actual === "true") {
                                 return true;
