@@ -15,7 +15,7 @@ const yaml = require("js-yaml");
 const tsRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const repo = path.dirname(tsRoot);
 const pinnedBuildVersion = "24.22.1";
-const supportedVersions = ["22.23.4", pinnedBuildVersion, "26.14.0"];
+const supportedVersions = ["22.23.4", pinnedBuildVersion, "26.15.1"];
 const ciVersions = supportedVersions.slice(1);
 const typesVersion = "22.20.5";
 const read = (file) => fs.readFileSync(path.join(repo, file), "utf8");
@@ -39,9 +39,13 @@ const cases = [
     ["26.13.1", false],
     ["26.13.0-rc.1", false],
     ["26.14.0-rc.1", false],
-    ["26.14.0", true],
-    ["26.14.1", true],
-    ["26.15.0", true],
+    ["26.14.0", false],
+    ["26.14.1", false],
+    ["26.15.0", false],
+    ["26.15.1-rc.1", false],
+    ["26.15.1", true],
+    ["26.15.2", true],
+    ["26.16.0", true],
     ["27.0.0", false],
     ["28.0.0", false],
 ];
@@ -173,13 +177,13 @@ test("CI tests only Node 24 and 26 while single-version jobs pin Node 24", () =>
         const workflow = yaml.load(
             fs.readFileSync(path.join(directory, file), "utf8"),
         );
+        const expectedVersions =
+            file === "ci-fanout.yml" ? ciVersions : [pinnedBuildVersion];
         for (const job of Object.values(workflow.jobs ?? {})) {
             if (job.strategy?.matrix?.version) {
                 assert.deepEqual(
                     job.strategy.matrix.version,
-                    ["build-ts.yml", "ci-fanout.yml"].includes(file)
-                        ? ciVersions
-                        : [pinnedBuildVersion],
+                    expectedVersions,
                     file,
                 );
             }
@@ -191,9 +195,7 @@ test("CI tests only Node 24 and 26 while single-version jobs pin Node 24", () =>
                 if (version === "${{ matrix.version }}") {
                     assert.deepEqual(
                         job.strategy.matrix.version,
-                        ["build-ts.yml", "ci-fanout.yml"].includes(file)
-                            ? ciVersions
-                            : [pinnedBuildVersion],
+                        expectedVersions,
                         file,
                     );
                 } else {
@@ -286,10 +288,10 @@ test("pipelines and validation policy containers remain pinned to patched Node 2
     }
 });
 
-test("the production container pins Node 26.14.0 independently of Node 24 CI", () => {
+test("the production container pins the patched Node 26 runtime", () => {
     assert.ok(
         read("ts/Dockerfile").includes(
-            "FROM node:26.14.0-bookworm AS runtime-base",
+            `FROM node:${supportedVersions[2]}-bookworm AS runtime-base`,
         ),
     );
 });

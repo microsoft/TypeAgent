@@ -259,7 +259,7 @@ test("credential-shaped compiled outputs and empty discovery are rejected", () =
 
 function reports() {
     return ["linux", "win32", "darwin"].flatMap((platform) =>
-        ["v24.22.1", "v26.14.0"].flatMap((node) => {
+        fanoutNodes().flatMap((node) => {
             const expectedTests = [1, 2, 3, 4].map(
                 (number) => `test-${number}`,
             );
@@ -293,7 +293,7 @@ test("qualification checks complete shard inventories and assertion outcomes", (
 });
 
 test("CI qualification pins Node 24 and 26 independently of declared Node 22 support", () => {
-    assert.deepEqual(fanoutNodes(), ["v24.22.1", "v26.14.0"]);
+    assert.deepEqual(fanoutNodes(), ["v24.22.1", "v26.15.1"]);
 });
 
 test("the production collector CLI writes summaries without retired control dependencies", () => {
@@ -562,16 +562,10 @@ test("production CI uses Node 24/26 and four shards without rollout selectors", 
         TYPEAGENT_FULL_MACOS_QUALIFICATION: "${{ inputs.full_macos }}",
         pnpm_config_verify_deps_before_run: "false",
     });
-    for (const matrix of [
-        main.jobs.build_ts.strategy.matrix,
-        experiment.jobs.targets.strategy.matrix,
-    ]) {
-        assert.deepEqual(matrix.version, ["24.22.1", "26.14.0"]);
-        assert.deepEqual(
-            matrix.version,
-            fanoutNodes().map((node) => node.slice(1)),
-        );
-    }
+    assert.deepEqual(
+        experiment.jobs.targets.strategy.matrix.version,
+        fanoutNodes().map((node) => node.slice(1)),
+    );
     assert.deepEqual(target.jobs.test.strategy.matrix.group, [
         "1",
         "2",
@@ -586,7 +580,13 @@ test("the production graph has 86 jobs including the aggregate and six migration
     const target = workflow("ci-fanout-target");
     const matrix = experiment.jobs.targets.strategy.matrix;
     const platforms = matrixValue(matrix.os, { full_macos: false });
-    let jobs = 4 + platforms.length * matrix.version.length;
+    const aliases = main.jobs.build_ts.strategy.matrix;
+    const aliasPlatforms = matrixValue(
+        aliases.os,
+        { macos_qualification: false },
+        { event_name: "push" },
+    );
+    let jobs = 4 + aliasPlatforms.length * aliases.node_label.length;
     for (const os of platforms) {
         for (const version of matrix.version) {
             const inputs = { os, version };
@@ -607,10 +607,8 @@ test("the production graph has 86 jobs including the aggregate and six migration
         }
     }
     assert.equal(jobs, 86);
-    assert.deepEqual(
-        main.jobs.build_ts.strategy.matrix.version,
-        matrix.version,
-    );
+    assert.deepEqual(aliases.node_label, ["24.22.1", "26.14.0"]);
+    assert.ok(main.jobs.build_ts.steps.every((step) => !step.uses));
 });
 
 test("every trigger uses sharding and scheduled runs select full macOS coverage", () => {
@@ -634,10 +632,6 @@ test("every trigger uses sharding and scheduled runs select full macOS coverage"
             matrixValue(main.jobs.sharded.with.full_macos, inputs, github),
             event === "schedule",
         );
-        assert.deepEqual(main.jobs.build_ts.strategy.matrix.version, [
-            "24.22.1",
-            "26.14.0",
-        ]);
         assert.deepEqual(
             matrixValue(main.jobs.build_ts.strategy.matrix.os, inputs, github),
             event === "schedule"
@@ -834,10 +828,7 @@ test("test runners install native dependencies but never rebuild shared product 
         ).run,
         'pnpm exec fluid-build "^@typeagent/memory-client$" -t build --dep',
     );
-    assert.deepEqual(
-        experiment.jobs.targets.strategy.matrix.version,
-        workflow("build-ts").jobs.build_ts.strategy.matrix.version,
-    );
+    assert.equal(experiment.jobs.targets.with.version, "${{ matrix.version }}");
     assert.equal(
         experiment.jobs.targets.uses,
         "./.github/workflows/ci-fanout-target.yml",

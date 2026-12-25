@@ -113,7 +113,8 @@ jobs:
       fail-fast: false
       matrix:
         os: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.macos_qualification)) && fromJSON('["macos-latest"]') || fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]') }}
-        version: ["24.22.1", "26.14.0"]
+        # Main requires these exact check names. Only ci-fanout.yml selects runtimes.
+        node_label: ["24.22.1", "26.14.0"]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

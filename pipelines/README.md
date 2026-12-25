@@ -242,8 +242,10 @@ four ratchets run once in sharded analysis.
 ### Required-check migration and rollback
 
 The six `build_ts (OS, Node)` jobs are temporary result-forwarding aliases, not
-test executors or a legacy rollback. They remain until the active main ruleset
-has moved to **TypeScript CI**. Deploy the workflow before changing protection:
+test executors or a legacy rollback. Their `node_label` values preserve the
+required check names, including `26.14.0`; only `ci-fanout.yml` selects the
+test runtimes. The aliases remain until the active main ruleset has moved to
+**TypeScript CI**. Deploy the workflow before changing protection:
 
 1. Merge through the existing six required checks. Verify the new aggregate on
    ordinary main, PR and merge-group execution; update stale candidates as needed.
@@ -335,7 +337,7 @@ claim. Broad live integration is independent and is not part of this dispatch.
 
 The reusable `ci-fanout.yml` calls `ci-fanout-target.yml` independently
 for each combination of Ubuntu, Windows and macOS with Node
-24.22.1 and 26.14.0 for ordinary coverage; scheduled/full macOS coverage selects
+24.22.1 and 26.15.1 for ordinary coverage; scheduled/full macOS coverage selects
 only macOS on those runtimes. Node 22 remains supported by package engines and
 installers, but CI qualification intentionally covers Node 24 and 26 only.
 Declared support is not a claim of Node 22 CI qualification. Each ordinary

@@ -6424,7 +6424,7 @@ importers:
         version: 1.5.13
       '@electron-toolkit/preload':
         specifier: ^3.0.2
-        version: 3.0.2(electron@45.1.0(supports-color@8.1.1))
+        version: 3.0.2(electron@45.8.2(supports-color@8.1.1))
       '@typeagent/agent-rpc':
         specifier: workspace:*
         version: link:../agentRpc
@@ -6559,8 +6559,8 @@ importers:
         specifier: workspace:*
         version: link:../dispatcher/nodeProviders
       electron:
-        specifier: 45.1.0
-        version: 45.1.0(supports-color@8.1.1)
+        specifier: 45.8.2
+        version: 45.8.2(supports-color@8.1.1)
       electron-builder:
         specifier: 26.15.3
         version: 26.15.3(electron-builder-squirrel-windows@26.15.3)
@@ -14060,8 +14060,8 @@ packages:
     resolution: {integrity: sha512-bO3y10YikuUwUuDUQRM4KfwNkKhnpVO7IPdbsrejwN9/AABJzzTQ4GeHwyzNSrVO+tEH3/Np255a3sVZpZDjvg==}
     engines: {node: '>=8.0.0'}
 
-  electron@45.1.0:
-    resolution: {integrity: sha512-i7qKVAh/KR5v1pf56NhGGX2QYHcdjvLgS7koL6ui50c+zUDGLRunR95nXcTpHPURKOQ4GDBG8BmXiDgOQ8DD0A==}
+  electron@45.8.2:
+    resolution: {integrity: sha512-m8Nk0X0bvjDBzMiFaOAW55ZuL/Bd8E76RpWfKCLDnQSNck+pVjAVybLfSAd5ju6boPpZsetOKpTs/7/RND9mTQ==}
     engines: {node: '>= 22.12.0'}
     hasBin: true
 
@@ -21501,9 +21501,9 @@ snapshots:
 
   '@electron-internal/extract-zip@1.0.5': {}
 
-  '@electron-toolkit/preload@3.0.2(electron@45.1.0(supports-color@8.1.1))':
+  '@electron-toolkit/preload@3.0.2(electron@45.8.2(supports-color@8.1.1))':
     dependencies:
-      electron: 45.1.0(supports-color@8.1.1)
+      electron: 45.8.2(supports-color@8.1.1)
 
   '@electron-toolkit/tsconfig@1.0.1(@types/node@22.20.1)':
     dependencies:
@@ -28338,7 +28338,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  electron@45.1.0(supports-color@8.1.1):
+  electron@45.8.2(supports-color@8.1.1):
     dependencies:
       '@electron-internal/extract-zip': 1.0.5
       '@electron/get': 5.1.0(supports-color@8.1.1)
