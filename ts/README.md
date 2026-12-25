@@ -15,7 +15,7 @@ The main entry point to explore TypeAgent is the [TypeAgent Shell](./packages/sh
 To build:
 
 - Install the latest [Node.js LTS](https://nodejs.org/en/download) release (the default).
-  Supported release lines are **22.23.4+**, **24.22.1+**, and **26.14.0+**,
+  Supported release lines are **22.23.4+**, **24.22.1+**, and **26.15.1+**,
   with later patches/minors within each major accepted. Node 20 and
   odd-numbered release lines are not supported.
   - NOTE: HPC Tools conflict with node so be sure that the node.exe you are running is the correct one!
@@ -25,7 +25,8 @@ To build:
 
 These minimums include the fixes in the
 [October 21, 2026 Node.js security release](https://nodejs.org/en/blog/vulnerability/october-2026-security-releases).
-CI builds and tests all three supported release lines. Node type definitions
+Node 26 also requires the [V8 JSON parsing fix in 26.15.1](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
+CI builds and tests Node 24 and 26. Node type definitions
 stay on the latest 22.x release so compiled code remains compatible with the
 oldest supported runtime.
 Developer setup follows the latest LTS release; CI and production container
@@ -46,7 +47,7 @@ The [workspace overrides](./pnpm-workspace.yaml) require MCP SDK 1.32.0 or
 later and keep Milkdown's Vue runtime and server renderer on the patched
 3.5.x line. Direct MCP consumers also declare the patched SDK minimum so
 standalone installs do not depend on workspace overrides. The shell uses
-Electron 45.1.0; the markdown editor requires ProseMirror View 1.42.3 or later.
+Electron 45.8.2; the markdown editor requires ProseMirror View 1.42.3 or later.
 Memory previews use plain text when the client has not advertised HTML support,
 including when the SDK has no client capabilities available.
 The packaged HTML renderer preserves UTF-8 characters to stay within its
@@ -59,7 +60,7 @@ and SDK declaration and ESM import compatibility.
 
 ### Docker image
 
-The production [Dockerfile](./Dockerfile) uses Node 26.14.0 on Debian Bookworm,
+The production [Dockerfile](./Dockerfile) uses Node 26.15.1 on Debian Bookworm,
 Corepack 0.36.0, and Azure CLI 2.91.0. The pnpm version comes from
 `packageManager` in [package.json](./package.json). Chrome is installed from
 Google's stable channel. The image currently targets `linux/amd64`.

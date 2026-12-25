@@ -8,8 +8,9 @@ TypeAgent Shell is a **personal agent** that takes user request and use an exten
 
 ## Prerequisites
 
-The shell uses Electron 45.1.0 with embedded Node.js 24.22.1, including the
-[October 2026 Brotli decoder security fix](https://nodejs.org/en/blog/vulnerability/october-2026-security-releases).
+The shell uses Electron 45.8.2 with embedded Node.js 24.24.0, including the
+[Brotli decoder fix](https://nodejs.org/en/blog/vulnerability/october-2026-security-releases)
+and [Electron's V8 JSON parsing fix](https://github.com/electron/electron/pull/56392).
 Updating system Node.js does not update the shell's embedded runtime.
 
 SQLite uses better-sqlite3 13's N-API binaries, shared by Node.js and Electron

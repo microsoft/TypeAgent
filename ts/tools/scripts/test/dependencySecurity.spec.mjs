@@ -40,8 +40,7 @@ test("lockfile excludes versions affected by the remaining S360 dependency alert
         "@modelcontextprotocol/sdk": "<1.32.0",
         "@vue/server-renderer": "<3.5.42 || >=3.6.0-rc.0 <3.6.0-rc.6",
         "body-parser": "<1.20.9 || >=2.0.0 <2.4.0",
-        electron:
-            "<41.10.6 || >=42.0.0-alpha.1 <42.9.2 || >=43.0.0-alpha.1 <43.4.1 || >=44.0.0-alpha.1 <44.0.0-beta.5",
+        electron: "<43.10.1 || >=44.0.0-0 <44.13.3 || >=45.0.0-0 <45.8.2",
         "prosemirror-view": "<1.42.3",
         undici: ">=4.0.0 <6.29.1 || >=7.0.0 <7.30.1 || >=8.0.0 <8.12.2",
         zod: "<4.6.6",
