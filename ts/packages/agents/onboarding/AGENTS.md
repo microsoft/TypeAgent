@@ -102,7 +102,7 @@ list agent patterns
 ```
 
 Full pattern reference (file layouts, manifest flags, example code) is in
-[docs/architecture/agents/agent-patterns.md](../../../../docs/architecture/agents/agent-patterns.md).
+[docs/architecture/agents/agent-patterns.md](../../../docs/architecture/agents/agent-patterns.md).
 
 **What the scaffolder generates per pattern**
 
@@ -121,7 +121,7 @@ Full pattern reference (file layouts, manifest flags, example code) is in
 After writing the schema sources, the scaffolder generates a committed
 `<schema>.keywords.json` beside each one — the "onboarding moment" of the
 contextSelector keyword-vector lifecycle (see
-[docs/architecture/collision/onboarding-keyword-generation-design.md](../../../../docs/architecture/collision/onboarding-keyword-generation-design.md)).
+[docs/architecture/collision/onboarding-keyword-generation-design.md](../../../docs/architecture/collision/onboarding-keyword-generation-design.md)).
 These vectors let the dispatcher route ambiguous requests to the new agent by
 what the conversation is about, without waiting for a
 `@collision keywords backfill` pass. Generation is best-effort: LLM distillation
