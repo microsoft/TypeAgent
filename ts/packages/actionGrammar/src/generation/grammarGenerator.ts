@@ -4,6 +4,7 @@
 import registerDebug from "debug";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { claudeExecutableOption } from "./cliPath.js";
+import { defaultClaudeGrammarModel } from "./grammarModel.js";
 import { GrammarTestCase } from "./testTypes.js";
 import { SchemaInfo, ActionInfo, getWildcardType } from "./schemaReader.js";
 import { globalPhraseSetRegistry } from "../builtInPhraseMatchers.js";
@@ -716,7 +717,7 @@ Generate a corrected rule now.`;
 }
 
 export class ClaudeGrammarGenerator extends GrammarGenerator {
-    constructor(private readonly model: string = "claude-sonnet-4-20250514") {
+    constructor(private readonly model: string = defaultClaudeGrammarModel) {
         super("Claude");
     }
 
