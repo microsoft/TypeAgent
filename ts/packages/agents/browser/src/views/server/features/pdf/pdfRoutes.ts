@@ -18,6 +18,11 @@ import registerDebug from "debug";
 
 const debug = registerDebug("typeagent:views:server:pdf:routes");
 
+type DocumentParams = { documentId: string };
+type DocumentRequest = Request<DocumentParams>;
+type AnnotationRequest = Request<DocumentParams & { annotationId: string }>;
+type BookmarkRequest = Request<DocumentParams & { bookmarkId: string }>;
+
 function escapeHtml(input: string): string {
     return input
         .replace(/&/g, "&amp;")
@@ -222,7 +227,7 @@ export class PDFRoutes {
     /**
      * Handle SSE connection for a specific PDF document
      */
-    private handleSSEConnection(req: Request, res: Response): void {
+    private handleSSEConnection(req: DocumentRequest, res: Response): void {
         if (!this.sseManager) {
             res.status(500).json({ error: "SSE not configured" });
             return;
@@ -263,7 +268,7 @@ export class PDFRoutes {
     /**
      * Get specific document
      */
-    private getDocument(req: Request, res: Response): void {
+    private getDocument(req: DocumentRequest, res: Response): void {
         try {
             const documentId = req.params.documentId;
             const document = this.pdfService.getDocument(documentId);
@@ -301,7 +306,10 @@ export class PDFRoutes {
     /**
      * Get annotations for a document
      */
-    private async getAnnotations(req: Request, res: Response): Promise<void> {
+    private async getAnnotations(
+        req: DocumentRequest,
+        res: Response,
+    ): Promise<void> {
         try {
             const documentId = req.params.documentId;
             const annotations =
@@ -316,7 +324,10 @@ export class PDFRoutes {
     /**
      * Add annotation to a document
      */
-    private async addAnnotation(req: Request, res: Response): Promise<void> {
+    private async addAnnotation(
+        req: DocumentRequest,
+        res: Response,
+    ): Promise<void> {
         try {
             const documentId = req.params.documentId;
             const annotationData = req.body;
@@ -350,7 +361,10 @@ export class PDFRoutes {
     /**
      * Update annotation
      */
-    private async updateAnnotation(req: Request, res: Response): Promise<void> {
+    private async updateAnnotation(
+        req: AnnotationRequest,
+        res: Response,
+    ): Promise<void> {
         try {
             const documentId = req.params.documentId;
             const annotationId = req.params.annotationId;
@@ -388,7 +402,10 @@ export class PDFRoutes {
     /**
      * Delete annotation
      */
-    private async deleteAnnotation(req: Request, res: Response): Promise<void> {
+    private async deleteAnnotation(
+        req: AnnotationRequest,
+        res: Response,
+    ): Promise<void> {
         try {
             const documentId = req.params.documentId;
             const annotationId = req.params.annotationId;
@@ -418,7 +435,7 @@ export class PDFRoutes {
     /**
      * Get bookmarks for a document
      */
-    private getBookmarks(req: Request, res: Response): void {
+    private getBookmarks(req: DocumentRequest, res: Response): void {
         try {
             const documentId = req.params.documentId;
             const bookmarks = this.pdfService.getBookmarks(documentId);
@@ -435,7 +452,7 @@ export class PDFRoutes {
     /**
      * Add bookmark to a document
      */
-    private addBookmark(req: Request, res: Response): void {
+    private addBookmark(req: DocumentRequest, res: Response): void {
         try {
             const documentId = req.params.documentId;
             const bookmarkData = req.body;
@@ -465,7 +482,7 @@ export class PDFRoutes {
     /**
      * Delete bookmark
      */
-    private deleteBookmark(req: Request, res: Response): void {
+    private deleteBookmark(req: BookmarkRequest, res: Response): void {
         try {
             const documentId = req.params.documentId;
             const bookmarkId = req.params.bookmarkId;
@@ -495,7 +512,7 @@ export class PDFRoutes {
     /**
      * Update user presence
      */
-    private updatePresence(req: Request, res: Response): void {
+    private updatePresence(req: DocumentRequest, res: Response): void {
         try {
             const documentId = req.params.documentId;
             const presenceData = req.body;
@@ -527,7 +544,7 @@ export class PDFRoutes {
     /**
      * Get user presence for a document
      */
-    private getPresence(req: Request, res: Response): void {
+    private getPresence(req: DocumentRequest, res: Response): void {
         try {
             const documentId = req.params.documentId;
             const presence = this.pdfService.getUserPresence(documentId);
@@ -546,7 +563,7 @@ export class PDFRoutes {
         res: Response,
     ): Promise<void> {
         try {
-            const { url } = req.body;
+            const url = req.body?.url;
 
             if (!url) {
                 res.status(400).json({ error: "URL is required" });
