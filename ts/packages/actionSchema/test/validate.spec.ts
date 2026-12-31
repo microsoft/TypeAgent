@@ -130,6 +130,44 @@ describe("primitive coercion", () => {
         );
     });
 
+    it.each([
+        ["0.5", 0.5],
+        ["-2.25", -2.25],
+        ["42", 42],
+        ["-7", -7],
+        ["0", 0],
+        ["0.000001", 0.000001],
+        ["0.0000001", 0.0000001],
+        ["1000000000000000000000", 1e21],
+    ])("coerces the number string %p", (input, expected) => {
+        expect(validateSchema("value", sc.number(), input, true)).toBe(
+            expected,
+        );
+    });
+
+    it.each([
+        "",
+        " 1",
+        "1e3",
+        "1e-6",
+        "1e-7",
+        "1e+21",
+        "0x10",
+        "1.50",
+        "01",
+        "-0",
+        ".5",
+        "5.",
+        "NaN",
+        "Infinity",
+        "1" + "0".repeat(400),
+        "abc",
+    ])("does not coerce %p to a number", (input) => {
+        expect(() => validateSchema("value", sc.number(), input, true)).toThrow(
+            "is not a number",
+        );
+    });
+
     it("coerces object fields and array elements through type unions", () => {
         const value = {
             field: "42",
