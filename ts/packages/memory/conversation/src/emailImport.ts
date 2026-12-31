@@ -34,11 +34,25 @@ export async function importEmailFromMimeText(
         return undefined;
     }
 
-    const sentOnRaw = mimeMail.headerLines
+    const dateHeader = mimeMail.headerLines
         .find((header) => header.key === "date")
         ?.line.replace(/^date:\s*/i, "");
-    const sentOn =
-        sentOnRaw === undefined ? undefined : parseTemporalValue(sentOnRaw);
+    // RFC 5322 folds long headers onto continuation lines. Unfold before
+    // parsing so the source spelling stored for temporal context is usable.
+    // An unparseable header must not fail the whole .eml import (mailparser
+    // synthesizes a date for it, which is not the sender's stated date).
+    let sentOn: ReturnType<typeof parseTemporalValue> | undefined;
+    let sentOnRaw: string | undefined;
+    if (dateHeader !== undefined) {
+        const unfolded = dateHeader.replace(/\r?\n[ \t]+/g, " ");
+        try {
+            sentOn = parseTemporalValue(unfolded);
+            sentOnRaw = unfolded;
+        } catch {
+            sentOn = undefined;
+            sentOnRaw = undefined;
+        }
+    }
     const email: email.Email = {
         body: mimeMail.text,
         from: importAddress(mimeMail.from)[0],
