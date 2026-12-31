@@ -28,8 +28,8 @@ function parseJsonSchemaObject(
     path: string,
 ) {
     const properties = schema.properties;
+    // A missing additionalProperties allows any keys, same as `true`.
     if (
-        schema.additionalProperties !== undefined &&
         schema.additionalProperties !== false &&
         (!isObject(properties) || Object.keys(properties).length === 0)
     ) {

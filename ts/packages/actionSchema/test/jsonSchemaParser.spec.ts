@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 import { parseToolsJsonSchema } from "../src/jsonSchemaParser.js";
+import { validateAction } from "../src/validate.js";
 
 function getParameters(tool: {
     name: string;
@@ -67,6 +68,34 @@ describe("tool JSON Schema parsing", () => {
             type: "array",
             elementType: { type: "any" },
         });
+    });
+
+    it("treats an object without properties as open unless additionalProperties is false", () => {
+        const tool = {
+            name: "send",
+            inputSchema: {
+                type: "object",
+                required: ["headers"],
+                properties: {
+                    headers: { type: "object", description: "HTTP headers" },
+                    options: { type: "object", additionalProperties: false },
+                },
+            },
+        };
+        const parameters = getParameters(tool);
+
+        expect(parameters.fields.headers.type).toEqual({ type: "any" });
+        expect(parameters.fields.options.type).toEqual({
+            type: "object",
+            fields: {},
+        });
+        const action = parseToolsJsonSchema([tool]).actionSchemas.get("send")!;
+        expect(() =>
+            validateAction(action, {
+                actionName: "send",
+                parameters: { headers: { Accept: "text/plain" } },
+            }),
+        ).not.toThrow();
     });
 
     it("supports a fully open parameters object", () => {
